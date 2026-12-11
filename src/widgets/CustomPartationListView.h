@@ -44,7 +44,6 @@ namespace customPartationInstall {
     const int kFirstColunmTextOffset = 5;
     const int kColunmOffset = 10;
     const int kColunmVerticalOffset = 30;
-    const int kColunmOffset_4 = 30;
 
     const int kTooltipTime = 1000;
 }

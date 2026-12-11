@@ -164,9 +164,8 @@ void DataDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
 
     if (index.column() == 4) {
         painter->setPen(QPen(QColor("#FF7400")));
-        const int textOffset = CommonFunc::isBigScreen() ? customPartationInstall::kColunmOffset_4 : 0;
-        QString strInstallTag = fm.elidedText(jsonObj.value(ITEMINSTALLTAG).toString(), Qt::ElideMiddle, qMax(0, textWidth - textOffset));
-        painter->drawText(textX + textOffset, textY, strInstallTag);
+        const QString strInstallTag = fm.elidedText(jsonObj.value(ITEMINSTALLTAG).toString(), Qt::ElideMiddle, textWidth);
+        painter->drawText(textX, textY, strInstallTag);
     }
 
     if (index.column() == 5) {

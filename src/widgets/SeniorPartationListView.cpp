@@ -113,6 +113,26 @@ static QMap<EOpeartType, QRect> getItemActionRect(const QRect &itemRect, const Q
     return actions;
 }
 
+static constexpr int kMountPointStatusSpacing = 10;
+
+static QString mountPointStatus(const QString &mountPoint, bool needsFormat)
+{
+    if (mountPoint == QStringLiteral("/"))
+        return ::QObject::tr("Install here");
+    if (needsFormat)
+        return ::QObject::tr("To be formatted");
+    return {};
+}
+
+static QString elidedMountPoint(const QString &mountPoint, const QString &status,
+                               const QFontMetrics &metrics, int cellWidth)
+{
+    const int spacing = mountPoint.isEmpty() || status.isEmpty() ? 0 : kMountPointStatusSpacing;
+    const int width = cellWidth - seniorPartationInstall::kFirstColunmOffset
+                      - metrics.horizontalAdvance(status) - spacing;
+    return metrics.elidedText(mountPoint, Qt::ElideMiddle, qMax(0, width));
+}
+
 ItemDelegate::ItemDelegate(QObject *parent)
     : QItemDelegate(parent)
 {
@@ -164,20 +184,15 @@ void ItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
     }
 
     if (index.column() == 2) {
-        QString strMountPoint = jsonObj.value(ITEMMOUNTPOINT).toString();
-        QString tip;
-        if (strMountPoint == "/")
-            tip = ::QObject::tr("Install here");
-        else if (jsonObj.value(ISNEEDFORMAT).toBool())
-            tip = ::QObject::tr("To be formatted");
-        const int tipSpacing = strMountPoint.isEmpty() || tip.isEmpty() ? 0 : 10;
-        const int mountWidth = qMax(0, textWidth - fm.horizontalAdvance(tip) - tipSpacing);
-        strMountPoint = fm.elidedText(strMountPoint, Qt::ElideMiddle, mountWidth);
-        painter->drawText(textX, textY, strMountPoint);
-        if (!tip.isEmpty()) {
+        const QString mountPoint = jsonObj.value(ITEMMOUNTPOINT).toString();
+        const QString status = mountPointStatus(mountPoint, jsonObj.value(ISNEEDFORMAT).toBool());
+        const QString visibleMountPoint = elidedMountPoint(mountPoint, status, fm, cell.width());
+        painter->drawText(textX, textY, visibleMountPoint);
+        if (!status.isEmpty()) {
             painter->setPen(QPen(QColor("#FF7400")));
-            const int tipOffset = strMountPoint.isEmpty() ? 0 : fm.horizontalAdvance(strMountPoint) + tipSpacing;
-            painter->drawText(textX + tipOffset, textY, fm.elidedText(tip, Qt::ElideRight, textWidth - tipOffset));
+            const int statusOffset = visibleMountPoint.isEmpty() ? 0
+                                     : fm.horizontalAdvance(visibleMountPoint) + kMountPointStatusSpacing;
+            painter->drawText(textX + statusOffset, textY, fm.elidedText(status, Qt::ElideRight, textWidth - statusOffset));
         }
     }
 
@@ -868,6 +883,7 @@ void SeniorPartationListView::mouseMoveEvent(QMouseEvent *event)
     ItemModel *itemModel = static_cast<ItemModel *>(model());
     QFontMetrics fm(this->font());
     SDataInfo dataInfo = itemModel->getDataInfos(index.row());
+    const QRect cell = visualRect(index);
 
     if (index.column() == 0) {
         QString strName;
@@ -885,7 +901,7 @@ void SeniorPartationListView::mouseMoveEvent(QMouseEvent *event)
             strName = ::QObject::tr("free");
         }
 
-        const int nameWidth = visualRect(index).width() - seniorPartationInstall::kFirstColunmOffset
+        const int nameWidth = cell.width() - seniorPartationInstall::kFirstColunmOffset
                               - seniorPartationInstall::kIconWidth - seniorPartationInstall::kFirstColunmSpace * 3;
         if (fm.horizontalAdvance(strName) > nameWidth) {
             QToolTip::showText(QCursor::pos(), strName, this, this->rect(), seniorPartationInstall::kTooltipTime);
@@ -905,36 +921,18 @@ void SeniorPartationListView::mouseMoveEvent(QMouseEvent *event)
     }
 
     if (index.column() == 2) {
-        int tipsWidth = 0;
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-        if (!dataInfo.mountPoint.compare("/")) {
-            tipsWidth = fm.horizontalAdvance(::QObject::tr("Install here"));
-        } else if (dataInfo.isNeedFormat) {
-            tipsWidth = fm.horizontalAdvance(::QObject::tr("To be formatted"));
+        const QJsonObject row = index.data().toJsonObject();
+        const QString mountPoint = row.value(ITEMMOUNTPOINT).toString();
+        const QString status = mountPointStatus(mountPoint, row.value(ISNEEDFORMAT).toBool());
+        if (elidedMountPoint(mountPoint, status, fm, cell.width()) != mountPoint) {
+            QToolTip::showText(event->globalPosition().toPoint(), mountPoint,
+                               viewport(), cell, seniorPartationInstall::kTooltipTime);
         }
-
-        if (fm.horizontalAdvance(dataInfo.mountPoint) > (((CommonFunc::isBigScreen() ? (seniorPartationInstall::kColumnWidth_2 - seniorPartationInstall::kFirstColunmOffset)
-                                                                         : (seniorPartationInstall::kColumnWidthSmall_2 - seniorPartationInstall::kFirstColunmOffset)) - tipsWidth))) {
-            QToolTip::showText(QCursor::pos(), dataInfo.mountPoint, this, this->rect(), seniorPartationInstall::kTooltipTime);
-        }
-#else
-        if (!dataInfo.mountPoint.compare("/")) {
-            tipsWidth = fm.width(::QObject::tr("Install here"));
-        } else if (dataInfo.isNeedFormat) {
-            tipsWidth = fm.width(::QObject::tr("To be formatted"));
-        }
-
-        if (fm.width(dataInfo.mountPoint) > (((CommonFunc::isBigScreen() ? (seniorPartationInstall::kColumnWidth_2 - seniorPartationInstall::kFirstColunmOffset)
-                                                                         : (seniorPartationInstall::kColumnWidthSmall_2 - seniorPartationInstall::kFirstColunmOffset)) - tipsWidth))) {
-            QToolTip::showText(QCursor::pos(), dataInfo.mountPoint, this, this->rect(), seniorPartationInstall::kTooltipTime);
-        }
-#endif
     }
 
-    QRect rect = visualRect(index);
     if (EDataType::DEVICE != dataInfo.type) {
         QStringList opts = getOpearts(dataInfo);
-        QMap<EOpeartType, QRect>  actionRects = getItemActionRect(rect, opts);
+        QMap<EOpeartType, QRect>  actionRects = getItemActionRect(cell, opts);
 
         //查找是否有按钮处于hover状态
         for (auto iAction: actionRects.keys()) {
