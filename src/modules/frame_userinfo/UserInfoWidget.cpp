@@ -31,6 +31,20 @@ const int kInfoItemSpace = 35;
 const int kInputWidgetWidth = 340;
 const int kLevelWidgetWidth = 100;
 
+static QString defaultHostname(const QString &username)
+{
+    QString hostname = username.trimmed();
+    if (hostname.isEmpty())
+        return {};
+
+    hostname.remove(QLatin1Char('_'));
+    hostname += CommonFunc::getSettingsString("DI_HOSTNAME_AUTO_SUFFIX_CONFIG");
+    QString error;
+    if (HostnameManager::instance()->checked(hostname, error))
+        return hostname;
+    return QStringLiteral("fedora-remix-dde");
+}
+
 UserInfoWidget::UserInfoWidget(QWidget *partent)
     : QWidget (partent)
     , m_isHostnameEditedManually (false)
@@ -93,21 +107,7 @@ void UserInfoWidget::initUI()
     usernameReuseTipLayout->addStretch();
 
 
-    connect(m_usernameEdit, &DLineEdit::textChanged, [this]{
-        m_usernameEdit->hideAlertMessage();
-        m_usernameEdit->setAlert(false);
-
-        if (!CommonFunc::getSettingsBool("DI_LOCK_HOSTNAME_CONFIG")) {
-            QString name = m_usernameEdit->text();
-            if (!name.isEmpty()) {
-                name=name.trimmed();
-                m_hostnameEdit->setText(name + CommonFunc::getSettingsString("DI_HOSTNAME_AUTO_SUFFIX_CONFIG"));
-            } else {
-                m_hostnameEdit->clear();
-            }
-        }
-        checkNextButtonEnable();
-    });
+    connect(m_usernameEdit, &DLineEdit::textChanged, this, &UserInfoWidget::onUsernameTextChanged);
 
     connect(m_usernameEdit, &DLineEdit::editingFinished, [this] {
         if (!m_hostnameEdit->hasFocus() &&
@@ -401,14 +401,20 @@ void UserInfoWidget::readConf()
     m_usernameReuseTip->hide();
     const QString username = CommonFunc::getSettingsString("DI_USERNAME");
     const QString hostname = CommonFunc::getSettingsString("DI_HOSTNAME");
+    if (!hostname.trimmed().isEmpty()) {
+        m_isHostnameEditedManually = hostname != defaultHostname(username);
+        m_hostnameEdit->setText(hostname);
+    }
     if (!username.isEmpty())
         m_usernameComboBox->setCurrentText(username);
-    if (!hostname.isEmpty())
-        m_hostnameEdit->setText(hostname);
 }
 
 bool UserInfoWidget::writeConf()
 {
+    const QString hostname = m_hostnameEdit->text();
+    if (hostname.trimmed().isEmpty())
+        return false;
+
     // Secrets stay in the root-only runtime file. Never place a password in a
     // command argument, a log message, or a reversibly encrypted static-key file.
     const QString path = CommonFunc::getSystemEnv(DI_CONFIG_FILE_ENV);
@@ -422,22 +428,23 @@ bool UserInfoWidget::writeConf()
         return false;
     }
     CommonFunc::setSettingsValue("DI_USERNAME", m_usernameComboBox->currentText());
-    CommonFunc::setSettingsValue("DI_HOSTNAME", m_hostnameEdit->text());
+    CommonFunc::setSettingsValue("DI_HOSTNAME", hostname);
     CommonFunc::setSettingsValue("DI_PASSWORD_ENCRYPTION_CONFIG", false);
     CommonFunc::setSettingsValue("DI_ROOT_PASSWORD", "");
     CommonFunc::setSettingsValue("DI_PASSWORD", m_passwordEdit->text());
     return QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+            && CommonFunc::getSettingsString("DI_HOSTNAME") == hostname
             && CommonFunc::getSettingsString("DI_PASSWORD") == m_passwordEdit->text();
 }
 
 void UserInfoWidget::onUsernameTextChanged()
 {
-    QString msg;
+    m_usernameEdit->hideAlertMessage();
+    m_usernameEdit->setAlert(false);
 
-    if (!validateUsername(m_usernameEdit->text(), msg) && m_usernameEdit->isActiveWindow()) {
-        m_usernameEdit->showAlertMessage(msg);
-        m_usernameEdit->setAlert(true);
-    }
+    if (!m_isHostnameEditedManually && !CommonFunc::getSettingsBool("DI_LOCK_HOSTNAME_CONFIG"))
+        m_hostnameEdit->setText(defaultHostname(m_usernameEdit->text()));
+    checkNextButtonEnable();
 }
 
 void UserInfoWidget::onHostnameTextChanged()
@@ -456,7 +463,7 @@ void UserInfoWidget::checkNextButtonEnable()
     bool enable = true;
 
     enable = !m_usernameEdit->text().isEmpty()
-             && !m_hostnameEdit->text().isEmpty()
+             && !m_hostnameEdit->text().trimmed().isEmpty()
              && !m_passwordEdit->text().isEmpty()
              && !m_passwordCheckEdit->text().isEmpty();
 
@@ -512,26 +519,6 @@ bool UserInfoWidget::checkAllEditText()
     }
 
     return true;
-}
-
-void UserInfoWidget::onUsernameEdited()
-{
-    m_usernameEdit->hideAlertMessage();
-    m_usernameEdit->setAlert(false);
-
-    // Be modified by caimc for bug 186377 in 2023/02/13
-    if (!m_isHostnameEditedManually && !CommonFunc::getSettingsBool("DI_LOCK_HOSTNAME_CONFIG")) {
-        QString name = m_usernameEdit->text();
-        if (!name.isEmpty()) {
-            name = name.replace("_", "")
-                   + CommonFunc::getSettingsString("DI_HOSTNAME_AUTO_SUFFIX_CONFIG");
-        }
-
-        m_hostnameEdit->setText(name);
-    }
-
-    checkNextButtonEnable();
-    updatePasswdLevel();
 }
 
 void UserInfoWidget::onHostnameEdited()

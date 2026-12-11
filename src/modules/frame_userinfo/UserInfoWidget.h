@@ -43,7 +43,6 @@ private:
 
     void onUsernameTextChanged();
     void onHostnameTextChanged();
-    void onUsernameEdited();
     void onHostnameEdited();
 
 

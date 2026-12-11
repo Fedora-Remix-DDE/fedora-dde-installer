@@ -22,13 +22,12 @@ HostnameManager::HostnameManager()
 
 bool HostnameManager::checked(const QString &hostname, QString &err)
 {
-    const QStringList reserved = CommonFunc::getSettingsStringList("DI_HOSTNAME_RESERVED_CONFIG");
-
-    if (hostname.isEmpty()) {
+    if (hostname.trimmed().isEmpty()) {
         err = ::QObject::tr("Please input computer name");
         return false;
     }
 
+    const QStringList reserved = CommonFunc::getSettingsStringList("DI_HOSTNAME_RESERVED_CONFIG");
     err = ::QObject::tr("Please input a computer name longer than %1 characters and "
                         "shorter than %2 characters")
                         .arg(kHostnameMinLen)

@@ -169,7 +169,8 @@ def validate_account(values: dict[str, str]) -> dict[str, str]:
             "A non-empty single-line password is required.")
     require(values.get("DI_PASSWORD_ENCRYPTION_CONFIG", "false").lower() != "true",
             "The obsolete password encoding format is not accepted.")
-    hostname = values.get("DI_HOSTNAME", "") or f"{user}-pc"
+    hostname = values.get("DI_HOSTNAME", "")
+    require(bool(hostname.strip()), "A computer name is required.")
     require(len(hostname) <= 253 and all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
                                        for label in hostname.split(".")), "The hostname is invalid.")
     timezone = values.get("DI_TIMEZONE", "UTC") or "UTC"

@@ -120,7 +120,8 @@ class ValidationTests(unittest.TestCase):
                 backend.validate_plan([item])
 
     def test_password_is_single_line_but_shell_punctuation_is_allowed(self):
-        values = {"DI_USERNAME": "alice", "DI_PASSWORD": '@;#\\"\x60$(example):safe', "DI_LOCALE": "zh_CN"}
+        values = {"DI_USERNAME": "alice", "DI_PASSWORD": '@;#\\"\x60$(example):safe',
+                  "DI_HOSTNAME": "alice-pc", "DI_LOCALE": "zh_CN"}
         self.assertEqual(backend.validate_account(values)["password"], values["DI_PASSWORD"])
         for password in ("", "line\nroot:injected", "nul\0byte"):
             with self.subTest(password=repr(password)), self.assertRaises(backend.InstallError):
@@ -129,10 +130,17 @@ class ValidationTests(unittest.TestCase):
     def test_old_password_encoding_is_rejected(self):
         with self.assertRaises(backend.InstallError):
             backend.validate_account({"DI_USERNAME": "alice", "DI_PASSWORD": "encoded",
+                                      "DI_HOSTNAME": "alice-pc",
                                       "DI_PASSWORD_ENCRYPTION_CONFIG": "true", "DI_LOCALE": "en_US"})
 
+    def test_computer_name_is_required(self):
+        values = {"DI_USERNAME": "alice", "DI_PASSWORD": "secret"}
+        for hostname in ({}, {"DI_HOSTNAME": ""}, {"DI_HOSTNAME": " \t "}):
+            with self.subTest(hostname=hostname), self.assertRaisesRegex(backend.InstallError, "A computer name is required"):
+                backend.validate_account(dict(values, **hostname))
+
     def test_timezone_and_host_validation(self):
-        values = {"DI_USERNAME": "alice", "DI_PASSWORD": "secret", "DI_LOCALE": "en_US",
+        values = {"DI_USERNAME": "alice", "DI_PASSWORD": "secret", "DI_HOSTNAME": "alice-pc", "DI_LOCALE": "en_US",
                   "DI_TIMEZONE": "Asia/Beijing", "DI_REGION_FORMAT_LOCALE": "en_GB"}
         account = backend.validate_account(values)
         self.assertEqual(account["timezone"], "Asia/Shanghai")
@@ -151,6 +159,7 @@ class WorkflowTests(unittest.TestCase):
         self.target = self.root / "target"
         self.target.mkdir()
         self.config = FakeConfig({"DI_USERNAME": "alice", "DI_PASSWORD": '@;#\\"$(not-a-command)',
+                                  "DI_HOSTNAME": "alice-pc",
                                   "DI_LOCALE": "zh_CN", "DI_TIMEZONE": "Asia/Shanghai",
                                   "DI_LAYOUT": "us", "DI_PASSWORD_ENCRYPTION_CONFIG": "false",
                                   "DI_REGION_FORMAT_LOCALE": "en_GB"})
