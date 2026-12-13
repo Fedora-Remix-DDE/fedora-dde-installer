@@ -22,7 +22,7 @@ class DiskinfoWidget;
 class TitleWidget;
 class QButtonGroup;
 class SizeEditDialog;
-class HelpDialog;
+class OtherPartitionDialog;
 class HelpLabel;
 
 class FullDiskPartitionFrame : public PartitionFrameBase {

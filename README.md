@@ -212,7 +212,8 @@ Live 镜像需通过 Fedora dracut Live 启动路径启动，内核参数包含 
 或 `root=live:`。桌面中的“安装 Fedora Remix DDE”入口执行
 `/usr/bin/fedora-dde-installer-launch`；启动器会准备本会话配置，然后打开安装界面。
 它使用 Live 镜像现有的 sudo 授权，或通过 polkit 请求认证，不额外创建免密规则。
-图形授权路径需要 Live 桌面提供 XWayland、`DISPLAY` 和对应显示认证信息。
+安装器通过原生 Wayland 接入当前的本地 Treeland 会话。启动器会验证 Treeland 已接收连接，
+再把连接交给提权后的安装器。
 
 `DI_SOURCE_ROOT=auto` 自动从 Fedora Live 基础设备独立挂载只读源，支持带正确标签的
 EROFS/SquashFS 或普通 Fedora Live 根镜像；不会把正在运行的 `/` 当作源。

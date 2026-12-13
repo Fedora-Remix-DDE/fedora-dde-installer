@@ -39,6 +39,8 @@
 //item高度
 #define ITEM_Height 60
 
+static constexpr int kRowBottomSpacing = 10;
+
 //操作种数
 #define  OPERATECOUNT 2
 
@@ -81,8 +83,11 @@ static QMap<QString, QPixmap> getActionPixmap(const QStringList &opts)
    return icons;
 }
 
-static QMap<EOpeartType, QRect> getItemActionRect(const QRect &itemRect, const QStringList &opts)
+static QMap<EOpeartType, QRect> getItemActionRect(QRect itemRect, const QStringList &opts, bool isVolumeGroup)
 {
+    if (isVolumeGroup)
+        itemRect.translate(0, seniorPartationInstall::kIconVerticalOffset);
+
     QMap<EOpeartType, QRect> actions = {};
     auto && opMap = CommonFunc::opeartTypeToText();
     QMap<QString, QPixmap> icons = getActionPixmap(opts);
@@ -227,17 +232,13 @@ void ItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
                 }
             }
 
-            QMap<EOpeartType, QRect> actions = getItemActionRect(cell, opts);
+            QMap<EOpeartType, QRect> actions = getItemActionRect(cell, opts, isVG);
             QMap<QString, QPixmap> icons = getActionPixmap(opts);
             if(!isMergeVG) {
                 for (auto iAction : actions.keys()) {
                     QMap<QString, EOpeartType> type = CommonFunc::opeartTypeToText(iAction);
                     QString strOpeart = type.key(iAction);
-                    QRect opeartRect = actions.value(iAction);
-                    if (isVG) {
-                        opeartRect = QRect(opeartRect.x(), opeartRect.y() + seniorPartationInstall::kIconVerticalOffset, opeartRect.width(), opeartRect.height());
-                    }
-                    painter->drawPixmap(opeartRect, icons.value(strOpeart));
+                    painter->drawPixmap(actions.value(iAction), icons.value(strOpeart));
                 }
             } else {
                 painter->setPen(QPen(QColor("#FF7400")));
@@ -717,7 +718,7 @@ void SeniorPartationListView::drawRow(QPainter *painter, const QStyleOptionViewI
     QBrush background;
 
     QStyleOptionViewItem opt(options);
-    opt.rect.adjust(0, 0, 10, -10);
+    opt.rect.adjust(0, 0, 10, -kRowBottomSpacing);
     if (options.state & DStyle::State_Enabled) {
         if (selectionModel()->isSelected(index)) {
             background = palette.color(cg, DPalette::Highlight);
@@ -758,7 +759,7 @@ void SeniorPartationListView::drawRow(QPainter *painter, const QStyleOptionViewI
     QRect rowRect { options.rect.x() + 20,
                     options.rect.y(),
                     header()->length() - header()->sectionPosition(0),
-                    options.rect.height() - 10};
+                    options.rect.height() - kRowBottomSpacing};
     rowRect.setWidth(rowRect.width() - 40);
 
     if (EDataType::DEVICE != dataInfo.type && EDataType::VG != dataInfo.type) {
@@ -932,13 +933,17 @@ void SeniorPartationListView::mouseMoveEvent(QMouseEvent *event)
 
     if (EDataType::DEVICE != dataInfo.type) {
         QStringList opts = getOpearts(dataInfo);
-        QMap<EOpeartType, QRect>  actionRects = getItemActionRect(cell, opts);
+        const QRect actionCell = cell.adjusted(0, 0, 0, -kRowBottomSpacing);
+        const auto actionRects = getItemActionRect(actionCell, opts, dataInfo.type == EDataType::VG);
 
         //查找是否有按钮处于hover状态
         for (auto iAction: actionRects.keys()) {
             if (actionRects.value(iAction).contains(event->pos()) && index.column() == (ITEMCOLUMN -1)) {
                 if ((EDataType::PARTATIONS == dataInfo.type || EDataType::LV == dataInfo.type || EDataType::VG == dataInfo.type) && !dataInfo.isMergeVG) {
-                    QToolTip::showText(mapToGlobal(QPoint(actionRects.value(iAction).topRight())), CommonFunc::opeartTypeToText(iAction).key(iAction), this, actionRects.value(iAction), seniorPartationInstall::kTooltipTime);
+                    const QRect actionRect = actionRects.value(iAction);
+                    QToolTip::showText(viewport()->mapToGlobal(actionRect.topRight()),
+                                       CommonFunc::getOpeartTypeText(iAction), viewport(),
+                                       actionRect, seniorPartationInstall::kTooltipTime);
                     setCursor(Qt::PointingHandCursor);
                 } else {
                     setCursor(Qt::ArrowCursor);
@@ -960,14 +965,14 @@ void SeniorPartationListView::mouseReleaseEvent(QMouseEvent *event)
     }
     ItemModel *itemModel = static_cast<ItemModel *>(model());
     SDataInfo dataInfo = itemModel->getDataInfos(index.row());
-    if (index.column() != ITEMCOLUMN -1) {
+    if (event->button() != Qt::LeftButton || index.column() != ITEMCOLUMN - 1) {
         return;
     }
 
-    QRect rect = visualRect(index);
     if (EDataType::DEVICE != dataInfo.type) {
         QStringList opts = getOpearts(dataInfo);
-        QMap<EOpeartType, QRect>  actionRects = getItemActionRect(rect, opts);
+        const QRect actionCell = visualRect(index).adjusted(0, 0, 0, -kRowBottomSpacing);
+        const auto actionRects = getItemActionRect(actionCell, opts, dataInfo.type == EDataType::VG);
 
         //查找是否有按钮处于hover状态
         for (auto iAction: actionRects.keys()) {

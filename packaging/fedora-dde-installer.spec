@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.3.0
-Release:        0.11%{?dist}
+Release:        0.12%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later
 URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
@@ -30,6 +30,7 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  systemd-rpm-macros
 
 Requires:       qt6-qtsvg
+Requires:       %{_libdir}/qt6/plugins/platforms/libqwayland.so
 Requires:       python3
 Requires:       python3-langtable
 Requires:       bash
@@ -61,7 +62,6 @@ Requires:       squashfs-tools
 Requires:       tzdata
 Requires:       kbd
 Requires:       xkeyboard-config
-Requires:       xorg-x11-server-Xwayland
 Requires:       systemd
 Requires:       systemd-udev
 Requires:       zram-generator-defaults
@@ -125,6 +125,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_unitdir}/%{name}.service
 
 %changelog
+* Sun Dec 13 2026 Fedora Remix DDE contributors - 0.3.0-0.12
+- Launch the installer as a native Wayland client of the active Treeland session.
+- Keep partition actions aligned with their mouse hit areas and wrap mode help in standard tooltips.
+
 * Wed Dec 02 2026 Fedora Remix DDE contributors - 0.3.0-0.11
 - Align partition row text with the current column geometry.
 - Show the device path when a disk does not report a name.
