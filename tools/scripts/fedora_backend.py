@@ -689,6 +689,24 @@ class Backend:
         self.progress(98)
         print("System files are installed. The target remains mounted for account configuration.", flush=True)
 
+    def selected_account_icon(self) -> Path | None:
+        value = self.config.get("DI_AVATAR")
+        directory = Path("/var/lib/AccountsService/icons")
+        icon = Path(value)
+        if (not icon.is_relative_to(directory) or ".." in icon.parts
+                or icon.suffix.lower() not in {".png", ".jpg"}
+                or any(character in value for character in "\r\n\x00\\")):
+            return None
+
+        try:
+            target = self.target.resolve()
+            asset = (target / icon.relative_to("/")).resolve(strict=True)
+        except (OSError, RuntimeError):
+            return None
+        if asset.is_relative_to(target / directory.relative_to("/")) and asset.is_file():
+            return icon
+        return None
+
     def configure(self) -> None:
         from fedora_profile import state_profile
         from fedora_system import console_font, console_keymap
@@ -804,9 +822,13 @@ class Backend:
         self.progress(48)
         settings = ("[User]\nSystemAccount=false\n" + f"Language={account['locale']}\n"
                     + f"XSession={session}\nSession={session}\nSessionType=wayland\n")
+        deepin_settings = settings + f"Locale={account['locale']}\nLayout={account['layout']};{account['variant']}\n"
+        if icon := self.selected_account_icon():
+            settings += f"Icon={icon.as_posix()}\n"
+            # Treeland uses DDE Accounts' IconFile as a URL in the greeter.
+            deepin_settings += f"Icon={icon.as_uri()}\n"
         self.write(f"var/lib/AccountsService/users/{user}", settings, 0o600)
-        self.write(f"var/lib/AccountsService/deepin/users/{user}", settings + f"Locale={account['locale']}\n"
-                   + f"Layout={account['layout']};{account['variant']}\n", 0o600)
+        self.write(f"var/lib/AccountsService/deepin/users/{user}", deepin_settings, 0o600)
         self.write(f"home/{user}/.config/locale.conf", locale_text, 0o600)
         self.chroot("chown", f"{user}:{user}", f"/home/{user}/.config", f"/home/{user}/.config/locale.conf")
         if self.path("usr/lib/systemd/system/chronyd.service").is_file():

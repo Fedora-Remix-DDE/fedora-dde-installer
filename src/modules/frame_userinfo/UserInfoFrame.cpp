@@ -38,7 +38,6 @@ UserInfoFrame::UserInfoFrame(QWidget *parent)
 
     // 初始化视图部分
     initUI();
-    installEventFilter(this);
 }
 
 bool UserInfoFrame::load()
@@ -49,16 +48,6 @@ bool UserInfoFrame::load()
 void UserInfoFrame::showEvent(QShowEvent *event)
 {
     FramePluginInterface::showEvent(event);
-}
-
-bool UserInfoFrame::eventFilter(QObject *watched, QEvent *event)
-{
-    if (watched != m_networkWidget && event->type() == QEvent::MouseButtonPress) {
-        if (m_networkWidget != nullptr) {
-            m_networkWidget->hide();
-        }
-    }
-    return FramePluginInterface::eventFilter(watched, event);
 }
 
 void UserInfoFrame::initUI()
@@ -81,7 +70,6 @@ void UserInfoFrame::initUI()
     m_currentAvatarButton = new AvatarButton;
     m_currentAvatarButton->setCheckable(false);
     m_currentAvatarButton->updateIcon(avatar);
-    m_currentAvatarButton->installEventFilter(this);
 
     m_avatarListWidget = new AvatarListWidget(this);
     m_avatarListWidget->setAvatars(CommonFunc::getAvatars());
@@ -99,10 +87,6 @@ void UserInfoFrame::initUI()
 
     // 新建用户信息编辑
     m_userInfoWidget = new UserInfoWidget;
-    m_userInfoWidget->installEventFilter(this);
-    for (auto child : m_userInfoWidget->findChildren<QWidget*>()) {
-        child->installEventFilter(this);
-    }
 
     connect(m_userInfoWidget, &UserInfoWidget::nextButtonEnable, this, [=] (const bool enable) {
         m_nextBnt->setEnabled(enable);
@@ -129,9 +113,6 @@ void UserInfoFrame::initUI()
     m_cbKeyboard->setMaxVisibleCount(6);
     m_cbKeyboard->setVisible(false);
     connect(m_cbKeyboard->comboBox(), SIGNAL(currentIndexChanged(int)), this, SLOT(onKeyboardMenuSelected(int)));
-    for (auto child : m_cbKeyboard->findChildren<QWidget*>()) {
-        child->installEventFilter(this);
-    }
 
     // 时区选择
     m_timezoneBtn = new DIconButton;
@@ -139,7 +120,6 @@ void UserInfoFrame::initUI()
     m_timezoneBtn->setIconSize(iconSize);
     m_timezoneBtn->setIcon(QIcon(":/images/timezoneSet.svg"));
     m_timezoneBtn->setVisible(false);
-    m_timezoneBtn->installEventFilter(this);
 
 
     m_timezone = new TimezoneFrame(this);
@@ -155,33 +135,11 @@ void UserInfoFrame::initUI()
     //m_cbLanguage->button()->setFocusPolicy(Qt::TabFocus);
     m_cbLanguage->setVisible(false);
     //connect(m_cbLanguage->comboBox(), SIGNAL(currentIndexChanged(int)), this, SLOT(onLanguageMenuSelected(int)));
-    for (auto child : m_cbLanguage->findChildren<QWidget*>()) {
-        child->installEventFilter(this);
-    }
 
-    m_networkBtn = new DIconButton;
-    m_networkBtn->setFocusPolicy(Qt::TabFocus);
-    m_networkBtn->setIconSize(iconSize);
-    m_networkBtn->setIcon(QIcon(":/images/network.svg"));
-
-    // 键盘选择、时区、语言的布局
     QHBoxLayout *hLayout = new QHBoxLayout;
     hLayout->setSpacing(0);
     hLayout->setContentsMargins(0, 0, 0, 0);
-    QHBoxLayout *leftLayout = new QHBoxLayout;
-    //
-    int btnSpacing = CommonFunc::isBigScreen() ? 20 : 10;
-    leftLayout->addSpacing(btnSpacing);
-    //leftLayout->addWidget(m_cbKeyboard, 0, Qt::AlignLeft | Qt::AlignBottom);
-    //leftLayout->addSpacing(btnSpacing);
-    //leftLayout->addWidget(m_timezoneBtn, 0, Qt::AlignLeft | Qt::AlignBottom);
-    //leftLayout->addSpacing(btnSpacing);
-    //leftLayout->addWidget(m_cbLanguage, 0, Qt::AlignLeft | Qt::AlignBottom);
-    //leftLayout->addSpacing(btnSpacing);
-    leftLayout->addWidget(m_networkBtn, 0, Qt::AlignLeft | Qt::AlignBottom);
-    leftLayout->addStretch();
-
-    hLayout->addLayout(leftLayout);
+    hLayout->addStretch();
     hLayout->addWidget(m_nextBnt, 0, Qt::AlignHCenter | Qt::AlignBottom);
     hLayout->addStretch();
 
@@ -215,7 +173,6 @@ void UserInfoFrame::updateTs()
     m_cbKeyboard->setToolTip(::QObject::tr("Keyboard"));
     m_timezoneBtn->setToolTip(::QObject::tr("Timezone"));
     m_cbLanguage->setToolTip(::QObject::tr("Languages"));
-    m_networkBtn->setToolTip(::QObject::tr("Network"));
 }
 
 bool UserInfoFrame::writeConf()
@@ -267,10 +224,6 @@ void UserInfoFrame::initKeyboard()
 
 void UserInfoFrame::onKeyboardMenuSelected(int index)
 {
-    if (m_networkWidget) {
-        m_networkWidget->hide();
-    }
-
     if (0 <= index && index < m_variantList.length()) {
         QString layout = m_variantList.at(index).layoutName;
         QString variant = m_variantList.at(index).name;

@@ -281,7 +281,7 @@ void PasswdDialog::InitPage()
 
 void PasswdDialog::InitPasswordPage(QWidget *passwdPage)
 {
-    m_autoDecryptDlg = new AutoDecryptDialog;
+    m_autoDecryptDlg = new AutoDecryptDialog(this);
     QVBoxLayout *contentLayout = new QVBoxLayout;
     contentLayout->setContentsMargins(0, 0, 0, 0);
     contentLayout->setSpacing(0);

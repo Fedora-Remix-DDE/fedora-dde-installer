@@ -9,7 +9,6 @@
 #include "KeyboardLayoutManager.h"
 #include "TimezoneFrame.h"
 #include "IconComboBox.h"
-#include "PopupWindow.h"
 
 #include <DLineEdit>
 #include <DPasswordEdit>
@@ -39,7 +38,6 @@ signals:
 
 protected:
     void showEvent(QShowEvent *event) override;
-    bool eventFilter(QObject *watched, QEvent *event) override;
 private:
     void initUI();
     void updateTs() override;
@@ -81,11 +79,6 @@ private:
     IconComboBox *m_cbLanguage = nullptr;
 
     DIconButton *m_timezoneBtn = nullptr;
-
-    DIconButton *m_networkBtn = nullptr;
-
-    PopupWindow *m_networkWidget = nullptr;
-
 
     DSuggestButton *m_nextBnt = nullptr;
 

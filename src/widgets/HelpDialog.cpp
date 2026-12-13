@@ -9,12 +9,12 @@ static int BACKUP_TIPDLG_WIDTH = 400;
 static int AUTO_DECRYPTDLG_WIDTH = 360;
 static int LABEL_SAPCE = 2;
 
-HelpDialog::HelpDialog(QWidget *parent): DBlurEffectWidget (parent), m_dlgWidth(DIALOG_WIDTH - 200)
+HelpDialog::HelpDialog(QWidget *parent): QWidget(parent, Qt::ToolTip), m_dlgWidth(DIALOG_WIDTH - 200)
 {
     initUI();
 }
 
-HelpDialog::HelpDialog(int width, QWidget *parent): DBlurEffectWidget (parent), m_dlgWidth(width)
+HelpDialog::HelpDialog(int width, QWidget *parent): QWidget(parent, Qt::ToolTip), m_dlgWidth(width)
 {
     initUI();
 }
@@ -53,13 +53,9 @@ void HelpDialog::addHelpText(const QString &title, const QString &description)
     }
 
     DLabel *titleLabel = new DLabel;
-    QPalette titlePalette = titleLabel->palette();
-    titlePalette.setColor(QPalette::WindowText, QColor("#CC000000"));
-    titleLabel->setPalette(titlePalette);
     DLabel *despLabel = new DLabel;
-    QPalette despPalette = despLabel->palette();
-    despPalette.setColor(QPalette::WindowText, QColor("#99000000"));
-    despLabel->setPalette(despPalette);
+    titleLabel->setForegroundRole(QPalette::ToolTipText);
+    despLabel->setForegroundRole(QPalette::ToolTipText);
     DFontSizeManager::instance()->bind(titleLabel, DFontSizeManager::T6, QFont::DemiBold);
     DFontSizeManager::instance()->bind(despLabel, DFontSizeManager::T6);
     titleLabel->setWordWrap(true);
@@ -94,10 +90,10 @@ void HelpDialog::showCenter(QWidget *showWidget)
 
 void HelpDialog::initUI()
 {
-    setBlendMode(BehindWindowBlend);
-    setBlurRectXRadius(10);
-    setBlurRectYRadius(10);
-    setWindowFlag(Qt::Tool);
+    setAttribute(Qt::WA_ShowWithoutActivating);
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+    setBackgroundRole(QPalette::ToolTipBase);
+    setAutoFillBackground(true);
     setFixedWidth(m_dlgWidth);
     setMinimumHeight(40);
     resize(m_dlgWidth, 40);

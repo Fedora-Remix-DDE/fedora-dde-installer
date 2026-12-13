@@ -2728,33 +2728,22 @@ QString CommonFunc::boolToString(bool value)
 
 QStringList CommonFunc::getAvatars()
 {
-    QStringList ret;
-    QString avatarConfig = CommonFunc::getSettingsString("DI_DDE_AVATAR_DIR_CONFIG");
-    QString osVersion = CommonFunc::getCurrentOsVersion();
-    if (osVersion == "V23" || osVersion == "V25") {
-        QStringList avatarDirs;
-        avatarDirs.append(avatarConfig + "/animal");
-        avatarDirs.append(avatarConfig + "/emoji");
-        avatarDirs.append(avatarConfig + "/human");
-        avatarDirs.append(avatarConfig + "/illustration");
+    const QString avatarPath = getSettingsString("DI_DDE_AVATAR_DIR_CONFIG");
+    if (avatarPath.isEmpty())
+        return {};
 
-        for (auto avatarDir : avatarDirs) {
-            for (auto it : getDirs(avatarDir, {"*.png", "*.jpg"})) {
-                if (!it.contains("default.") && !it.contains("guest.")) {
-                    ret << it;
-                }
-            }
-        }
-    } else {
-        // 忽略 "default.png" 和 "guest.png"
-        for (auto it : getDirs(avatarConfig, {"*.png", "*.jpg"})) {
-            if (!it.contains("default.") && !it.contains("guest.")) {
-                ret << it;
-            }
+    const QDir base(avatarPath);
+    const QStringList directories = {avatarPath, base.filePath("animal"), base.filePath("emoji"),
+                                     base.filePath("human"), base.filePath("illustration")};
+    QStringList avatars;
+    for (const auto &directory : directories) {
+        for (const auto &file : getDirs(directory, {"*.png", "*.jpg"})) {
+            const QString name = QFileInfo(file).fileName();
+            if (!name.startsWith("default.") && !name.startsWith("guest."))
+                avatars << file;
         }
     }
-
-    return ret;
+    return avatars;
 }
 
 QString CommonFunc::get2AlphaCountryCode(const QString &locale)

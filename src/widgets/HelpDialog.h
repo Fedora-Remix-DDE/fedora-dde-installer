@@ -1,14 +1,14 @@
 #ifndef HELPDIALOG_H
 #define HELPDIALOG_H
 
-#include <DBlurEffectWidget>
 #include <DLabel>
 #include <QVBoxLayout>
 #include <DDialog>
+#include <QWidget>
 
 DWIDGET_USE_NAMESPACE
 
-class HelpDialog: public DBlurEffectWidget
+class HelpDialog: public QWidget
 {
     Q_OBJECT
 public:

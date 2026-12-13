@@ -4,6 +4,7 @@
 #include "TitleWidget.h"
 #include "HelpLabel.h"
 #include "HelpDialog.h"
+#include <DBlurEffectWidget>
 #include <DFrame>
 #include <QTextEdit>
 #include <QVBoxLayout>
@@ -111,7 +112,7 @@ InstallConfirmDialog::InstallConfirmDialog(QWidget *parent):
     QWidget *scrollAreaLayoutWidget = new QWidget;
     scrollAreaLayoutWidget->setLayout(scrollAreaLayout);
 
-    m_helpDialog = new BackupTipDialog;
+    m_helpDialog = new BackupTipDialog(this);
     m_helpDialog->setVisible(false);
     m_helpDialog->updateTs();
 

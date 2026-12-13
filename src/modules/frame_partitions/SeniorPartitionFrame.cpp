@@ -321,7 +321,7 @@ SeniorPartitionFrame::SeniorPartitionFrame(QWidget *parent):PartitionFrameBase(p
         }
     });
 
-    m_helpShowDialog = new SeniorTipDialog;
+    m_helpShowDialog = new SeniorTipDialog(this);
     m_helpShowDialog->setVisible(false);
     m_helpLabel = new HelpLabel;
     QHBoxLayout *okLayout = new QHBoxLayout;

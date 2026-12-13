@@ -156,6 +156,28 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(sum(command[0] == "userdel" for command in self.commands()), 1)
         self.assertEqual(self.backend.state["phase"], "user-configured")
 
+    def test_selected_packaged_avatar_is_saved_to_both_account_profiles(self):
+        icon = "/var/lib/AccountsService/icons/animal/cat.png"
+        self.put(icon.lstrip("/"), "image fixture")
+        self.config.values["DI_AVATAR"] = icon
+        self.backend.configure()
+        profiles = self.target / "var/lib/AccountsService"
+        self.assertIn(f"Icon={icon}", (profiles / "users/alice").read_text().splitlines())
+        self.assertIn(f"Icon=file://{icon}", (profiles / "deepin/users/alice").read_text().splitlines())
+
+    def test_avatar_must_be_a_regular_asset_in_the_target_icon_directory(self):
+        icon = "/var/lib/AccountsService/icons/animal/cat.png"
+        other = self.put("etc/not-an-account-icon.png", "unrelated fixture")
+        packaged_icon = self.target / icon.lstrip("/")
+        packaged_icon.parent.mkdir(parents=True)
+        packaged_icon.symlink_to(other)
+        (packaged_icon.parent.parent / "outside").symlink_to(other.parent, target_is_directory=True)
+        for value in ("/etc/not-an-account-icon.png", icon, icon + "\nSystemAccount=true",
+                      "/var/lib/AccountsService/icons/outside/not-an-account-icon.png"):
+            with self.subTest(icon=value):
+                self.config.values["DI_AVATAR"] = value
+                self.assertIsNone(self.backend.selected_account_icon())
+
     def test_reusing_live_username_creates_a_normal_account_once(self):
         self.config.values["DI_USERNAME"] = "liveuser"
         self.runner.fail = "chpasswd"
