@@ -91,7 +91,6 @@ private:
     OptionButton *m_seniorPartitionBnt = Q_NULLPTR;
     OptionButton *m_customPartitionBnt = Q_NULLPTR;
     TitleWidget *m_titleWidget = Q_NULLPTR;
-    QWidget *m_scrollAreaContentWidget = Q_NULLPTR;
     QWidget *m_mainPage = Q_NULLPTR;
     QWidget *m_imgSelect = Q_NULLPTR;
     DButtonBox *m_modeBox = Q_NULLPTR;

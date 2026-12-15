@@ -85,14 +85,6 @@ QString FramePluginInterface::frameName()
     return m_frameName;
 }
 
-void FramePluginInterface::enterEvent(QEnterEvent *event) {
-    // 处理alt+tab切换后，点击主界面获得焦点问题
-    if (!this->isActiveWindow()) {
-        this->activateWindow();
-    }
-    return QWidget::enterEvent(event);
-}
-
 void FramePluginInterface::changeEvent(QEvent *event)
 {
     if (event->type() == QEvent::LanguageChange) {
@@ -110,11 +102,6 @@ void FramePluginInterface::showEvent(QShowEvent *event)
 }
 
 void FramePluginInterface::mousePressEvent(QMouseEvent *event) {
-    // 处理弹窗关闭后，主界面获得焦点问题
-    if (!this->isActiveWindow()) {
-        this->activateWindow();
-    }
-
     if (event->type() == QMouseEvent::MouseButtonPress) {
         auto focus = focusWidget();
         if (focus) {
@@ -150,7 +137,7 @@ void FramePluginInterface::quitInstaller()
 {
     if (!CommonFunc::installWorkflow().canExit())
         return;
-    QuitInstallDialog quitDialog;
+    QuitInstallDialog quitDialog(this);
     if (quitDialog.exec() == QDialog::Accepted)
         QCoreApplication::exit(0);
 }

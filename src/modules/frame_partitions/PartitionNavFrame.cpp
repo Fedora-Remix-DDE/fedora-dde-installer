@@ -146,12 +146,12 @@ PartitionNavFrame::PartitionNavFrame(QWidget *parent):
     scrollAreaContentLayout->addWidget(optionButtonWidget);
     scrollAreaContentLayout->addStretch();
 
-    m_scrollAreaContentWidget = new QWidget;
-    m_scrollAreaContentWidget->setLayout(scrollAreaContentLayout);
+    auto *scrollAreaContent = new QWidget;
+    scrollAreaContent->setLayout(scrollAreaContentLayout);
     QScrollArea *scrollArea = new QScrollArea;
     scrollArea->setFrameShape(QFrame::NoFrame);
     scrollArea->setWidgetResizable(true);
-    scrollArea->setWidget(m_scrollAreaContentWidget);
+    scrollArea->setWidget(scrollAreaContent);
 
     mainpageLayout->addWidget(scrollArea, 1);
     m_mainPage->setLayout(mainpageLayout);
@@ -266,7 +266,6 @@ void PartitionNavFrame::initConnection()
                 m_imgSelect->setVisible(true);
                 m_partLabel->setVisible(true);
             }
-            m_scrollAreaContentWidget->adjustSize();
         }
     });
 
@@ -339,8 +338,6 @@ void PartitionNavFrame::updateTs()
     for (auto *partFrame: m_mapPartition.values()) {
         partFrame->updateTs();
     }
-
-    QTimer::singleShot(100, m_scrollAreaContentWidget, &QWidget::adjustSize);
 }
 
 void PartitionNavFrame::clearGhostSetting()
