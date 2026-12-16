@@ -1,0 +1,141 @@
+--- a/modules/storage/platform.py
++++ b/modules/storage/platform.py
+@@ -25,6 +25,7 @@
+ 
+ from pyanaconda.anaconda_loggers import get_module_logger
+ from pyanaconda.core.i18n import N_, _
++from dde_session.capacity import BOOT_MIB, ESP_MIB
+ from pyanaconda.modules.storage.partitioning.specification import PartSpec
+ 
+ log = get_module_logger(__name__)
+@@ -136,7 +137,7 @@
+         """
+         return PartSpec(
+             mountpoint="/boot",
+-            size=Size("2GiB")
++            size=Size(f"{BOOT_MIB}MiB")
+         )
+ 
+ 
+@@ -228,9 +229,7 @@
+         return PartSpec(
+             mountpoint="/boot/efi",
+             fstype="efi",
+-            size=Size("500MiB"),
+-            max_size=Size("600MiB"),
+-            grow=True
++            size=Size(f"{ESP_MIB}MiB")
+         )
+ 
+ class X86EFI(EFI):
+--- a/modules/storage/devicetree/viewer.py
++++ b/modules/storage/devicetree/viewer.py
+@@ -159,6 +159,15 @@
+         data.description = getattr(device, "description", "")
+ 
+         data.attrs["serial"] = self._get_attribute(device, "serial")
++        data.attrs["existing"] = str(device.exists)
++        data.attrs["disks"] = ",".join(sorted(d.device_id for d in device.disks))
++        data.attrs["encrypted"] = str(device.encrypted)
++        data.attrs["stage1"] = str(device is getattr(self.storage.bootloader, "stage1_device", None))
++        data.attrs["swap"] = str(device.format.type == "swap" and device in self.storage.fsset.swap_devices)
++        data.attrs["options"] = self._get_attribute(device.format, "options")
++        if isinstance(device, PartitionDevice) and device.parted_partition:
++            data.attrs["start"] = str(device.parted_partition.geometry.start)
++            data.attrs["end"] = str(device.parted_partition.geometry.end)
+         data.attrs["vendor"] = self._get_attribute(device, "vendor")
+         data.attrs["model"] = self._get_attribute(device, "model")
+         data.attrs["bus"] = self._get_attribute(device, "bus")
+@@ -383,6 +392,10 @@
+         # Collect the device data.
+         device = action.device
+         data.device_name = device.name
++        data.attrs["disks"] = ",".join(sorted(d.device_id for d in device.disks))
++        data.attrs["bytes"] = str(device.size.get_bytes())
++        data.attrs["existing"] = str(device.exists)
++        data.attrs["format"] = getattr(action.format, "type", None) or ""
+         data.device_id = device.device_id
+ 
+         if action.is_create or action.is_device or action.is_format:
+--- a/modules/storage/installation.py
++++ b/modules/storage/installation.py
+@@ -161,6 +161,8 @@
+         :param callbacks: callbacks to be invoked when actions are executed
+         :type callbacks: return value of the :func:`blivet.callbacks.create_new_callbacks_register`
+         """
++        from dde_session.guard import consume
++        consume(storage)
+         storage.devicetree.teardown_all()
+         storage.do_it(callbacks)
+         self._setup_bootable_devices(storage)
+--- a/modules/boss/installation.py
++++ b/modules/boss/installation.py
+@@ -630,6 +630,14 @@
+         ])
+         configuration_queue.append(post_scripts)
+ 
++        from dde_session.product import remove_live_packages
++        final_cleanup = TaskQueue("DDE Live", _("Removing Live components"), CATEGORY_FINALIZATION)
++        final_cleanup.append(Task(
++            "Remove DDE Live packages",
++            lambda: remove_live_packages(conf.target.system_root)
++        ))
++        configuration_queue.append(final_cleanup)
++
+         final_tasks = TaskQueue(
+             "Final installation tasks",
+             _("Finalizing installation"),
+--- a/modules/storage/bootloader/utils.py
++++ b/modules/storage/bootloader/utils.py
+@@ -206,23 +206,21 @@
+     if os.path.exists(sysroot + "/usr/sbin/new-kernel-pkg"):
+         return
+ 
+-    # Remove any existing BLS entries, they will not match the new system's
+-    # machine-id or /boot mountpoint.
+-    for file in glob(sysroot + "/boot/loader/entries/*.conf"):
+-        log.info("Removing old BLS entry: %s", file)
+-        os.unlink(file)
+-
++    # The Live copy excludes /boot/loader. Entries on a retained
++    # filesystem belong to earlier installations. kernel-install owns
++    # only entries for this installation's machine ID.
+     # Create new BLS entries for this system
+     for kernel in kernel_versions:
+         log.info("Regenerating BLS info for %s", kernel)
+         for file in "vmlinuz", "vmlinuz-dtbloader.efi":
+             vmlinuz="/lib/modules/{0}/{1}".format(kernel, file)
+             if os.path.exists(sysroot + vmlinuz):
+-                execWithRedirect(
++                if execWithRedirect(
+                     "kernel-install",
+                     ["add", kernel, vmlinuz],
+                     root=sysroot
+-                )
++                ):
++                    raise BootloaderInstallationError("failed to install kernel " + kernel)
+ 
+     # Skip grub2-mkconfig call on s390x, as it does not use GRUB2.
+     if arch.is_s390():
+--- a/modules/payloads/payload/live_image/installation.py
++++ b/modules/payloads/payload/live_image/installation.py
+@@ -467,13 +467,17 @@
+                 "--stats",  # show statistics at end of process
+                 "--info=flist2,name,progress2",  # show progress after each file
+                 "--no-inc-recursive",  # force calculating total work in advance
+-                "--exclude", "/boot/efi/loader/",
++                "--exclude", "/loader/",
++                # Do not replace another OS's removable boot path.
++                *(["--exclude", "/EFI/BOOT/"]
++                  if os.path.isdir(os.path.join(self._sysroot, "boot/efi/EFI/BOOT")) else []),
+                 os.path.normpath(self._mount_point) + "/boot/efi/",
+                 os.path.join(self._sysroot, "boot/efi")
+             ]
+ 
+             try:
+-                execWithRedirect(cmd, args)
++                if execWithRedirect(cmd, args):
++                    raise RuntimeError("rsync failed while copying EFI files")
+             except (OSError, RuntimeError) as e:
+                 msg = "Failed to install /boot/efi from image: {}".format(e)
+                 raise PayloadInstallationError(msg) from None

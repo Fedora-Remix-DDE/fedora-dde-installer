@@ -1,0 +1,14 @@
+--- a/modules/storage/bootloader/base.py
++++ b/modules/storage/bootloader/base.py
+@@ -522,6 +522,11 @@
+         constraints = platform.stage1_constraints
+ 
+         if device is None:
++            return False
++
++        from dde_session.capacity import ESP_MIB, MIB
++        if device.format.type == "efi" and device.size.get_bytes() < ESP_MIB * MIB:
++            self.errors.append(_("EFI system partition requires at least %d MiB.") % ESP_MIB)
+             return False
+ 
+         log.debug("Is %s a valid stage1 target device?", device.name)

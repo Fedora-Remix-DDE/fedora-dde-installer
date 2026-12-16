@@ -1,21 +1,2 @@
-#!/bin/bash
-# The fixed Live desktop entry. Never forward arbitrary commands or arguments
-# across the privilege boundary.
-set -euo pipefail
-if (( $# != 0 )); then
-    printf '%s\n' 'This launcher does not accept arguments.' >&2
-    exit 2
-fi
-
-if (( EUID != 0 )); then
-    # Reuse the Fedora Live image's existing sudo policy. This package does not
-    # grant passwordless sudo or polkit access to any group.
-    if /usr/bin/sudo -n --validate 2>/dev/null; then
-        exec /usr/bin/sudo -n -- /usr/bin/fedora-dde-installer-launch
-    fi
-    exec /usr/bin/pkexec /usr/bin/fedora-dde-installer-launch
-fi
-
-unset BASH_ENV ENV LD_PRELOAD LD_LIBRARY_PATH PYTHONPATH PYTHONHOME QT_PLUGIN_PATH
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-exec /usr/share/fedora-dde-installer/tools/fedora-dde-installer-core
+#!/usr/bin/bash
+exec /usr/bin/fedora-dde-installer

@@ -1,9 +1,9 @@
 Name:           fedora-dde-installer
-Version:        0.3.0
-Release:        0.12%{?dist}
+Version:        0.4.0
+Release:        0.1%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
-License:        GPL-3.0-or-later
-URL:            https://github.com/Fedora-DDE-Remix/fedora-dde-installer
+License:        GPL-3.0-or-later AND GPL-2.0-or-later
+URL:            https://github.com/Fedora-Remix-DDE/fedora-dde-installer
 # Development snapshot. For a release, use an immutable tag archive instead.
 Source0:        %{url}/archive/refs/heads/main/%{name}-main.tar.gz
 ExclusiveArch:  x86_64 aarch64
@@ -14,20 +14,36 @@ BuildRequires:  ninja-build
 BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6Gui)
 BuildRequires:  cmake(Qt6Widgets)
-BuildRequires:  cmake(Qt6Xml)
-BuildRequires:  cmake(Qt6DBus)
-BuildRequires:  cmake(Qt6Concurrent)
-BuildRequires:  cmake(Qt6LinguistTools)
+BuildRequires:  cmake(Qt6Network)
+BuildRequires:  cmake(Qt6Test)
+BuildRequires:  patch
+BuildRequires:  anaconda-core = 45.30-1%{?dist}
+BuildRequires:  python3-gobject-base
+# The in-memory Storage tests exercise actual Blivet factories. Minimal
+# buildroots can omit python3-blivet's recommended plugins.
+BuildRequires:  libblockdev-plugins-all
+BuildRequires:  btrfs-progs
+BuildRequires:  cryptsetup
+BuildRequires:  dosfstools
+BuildRequires:  e2fsprogs
+BuildRequires:  xfsprogs
+BuildRequires:  xkeyboard-config
+BuildRequires:  tzdata
 BuildRequires:  cmake(Dtk6Core)
 BuildRequires:  cmake(Dtk6Log)
 BuildRequires:  cmake(Dtk6Gui)
 BuildRequires:  cmake(Dtk6Widget)
-BuildRequires:  pkgconfig(udisks2-qt6)
-BuildRequires:  pkgconfig(libparted)
-BuildRequires:  libicu-devel
 BuildRequires:  python3-devel
 BuildRequires:  desktop-file-utils
-BuildRequires:  systemd-rpm-macros
+Requires:       anaconda-core = 45.30-1%{?dist}
+Requires:       python3-gobject-base
+# Same storage plugin set as Fedora's anaconda-install-env-deps.
+Requires:       libblockdev-plugins-all
+Requires:       libblockdev-tools
+Requires:       libblockdev-lvm-dbus
+Requires:       udisks2-iscsi
+Requires:       ntfsprogs
+Requires:       f2fs-tools
 
 Requires:       qt6-qtsvg
 Requires:       %{_libdir}/qt6/plugins/platforms/libqwayland.so
@@ -98,33 +114,22 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %check
 %ctest
 
-%post
-%systemd_post %{name}.service
-
-%preun
-%systemd_preun %{name}.service
-
-%postun
-%systemd_postun %{name}.service
-
 %files
 %license COPYING debian/copyright
+%license engine/f45/COPYING.Anaconda
 %doc README.md docs/BUILDING.md docs/FEDORA_ALIGNMENT.md UPSTREAM.md
 %{_bindir}/%{name}
 %{_bindir}/%{name}-launch
-%{_bindir}/%{name}-config
-%{_bindir}/%{name}-parted
-%{_bindir}/%{name}-parted-util
-%{_libdir}/lib%{name}-common.so.*
-%{_prefix}/lib/%{name}/
-%{_datadir}/%{name}/
-%{_datadir}/dsg/configs/org.fedoradde.installer/
+%{_libexecdir}/%{name}/
 %{_datadir}/applications/%{name}.desktop
-%{_datadir}/pixmaps/%{name}.png
+%{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 %{_datadir}/polkit-1/actions/org.fedoradde.installer.policy
-%{_unitdir}/%{name}.service
 
 %changelog
+* Wed Dec 16 2026 Fedora Remix DDE contributors - 0.4.0-0.1
+- Use one versioned Fedora 45 Anaconda Live runtime and an unprivileged Qt client.
+- Require 600 MiB for EFI system partitions and 2560 MiB for a separate /boot.
+
 * Sun Dec 13 2026 Fedora Remix DDE contributors - 0.3.0-0.12
 - Launch the installer as a native Wayland client of the active Treeland session.
 - Keep partition actions aligned with their mouse hit areas and wrap mode help in standard tooltips.

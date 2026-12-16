@@ -1,0 +1,2 @@
+# An empty context line in a unified diff contains one required space.
+engine/f45/*.patch whitespace=-blank-at-eol

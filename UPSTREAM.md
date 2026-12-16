@@ -11,19 +11,18 @@ notices and upstream history are retained; `debian/copyright` records the
 upstream attribution. The C++ source notices specify GPL version 3 or later;
 the GPL version 3 license text is in `COPYING`.
 
-This Fedora port replaces the Debian package-management and immutable-system
-deployment backend with a mutable Fedora installation backend. It uses one
-Live session for installation and post-install account configuration. It does
-not require a first-boot setup service to create the initial account.
+The 0.4 frontend uses a new Qt 6 and DTK 6 wizard. The legacy desktop,
+partition managers and Fedora stage scripts are available at f7394a1.
+The original translation catalogs and artwork remain as reference material.
 
-The Fedora Remix DDE name, the generated blue/cyan installer icon, the Fedora
-installation slides and project documentation identify this derivative.
-The old deepin/UOS distribution artwork and promotional slides are not shipped.
-Deepin component names such as DDE, DTK, DDM and Treeland continue to identify
-the software components this installer uses.
+Fedora 45 anaconda-core 45.30-1.fc45 provides the Live installer runtime.
+The package build applies the private patches in engine/f45 to files from
+that RPM. Upstream reference for the backports is the local Anaconda tree
+at 72d462d500b1f955f28bf0e694917b96d3de6685. See engine/f45/COPYING.Anaconda
+and the notices in the Anaconda sources for their license terms.
 
 The application icon in `configs/branding/fedora-dde-installer.png` was created
 for this project with the built-in image generation tool. It is a blue/cyan
 geometric D-shaped installation mark with a downward arrow, on transparency.
-The same unmodified asset is included in the Qt resources. This is a community
-Remix project, not an official Fedora installer.
+The unmodified asset is installed in the hicolor icon theme. Fedora Remix
+DDE is a community project independent of Fedora and Red Hat.

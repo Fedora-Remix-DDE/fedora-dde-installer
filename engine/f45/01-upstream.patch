@@ -1,0 +1,177 @@
+--- a/modules/storage/partitioning/automatic/automatic_partitioning.py
++++ b/modules/storage/partitioning/automatic/automatic_partitioning.py
+@@ -15,6 +15,8 @@
+ # License and may only be used or replicated with the express permission of
+ # Red Hat, Inc.
+ #
++import copy
++
+ from blivet.errors import StorageError
+ from blivet.partitioning import do_partitioning, grow_lvm, grow_stratis
+ from blivet.static_data import luks_data
+@@ -181,7 +183,67 @@
+         # Check that partitioning scheme matches
+         self._check_reused_scheme(storage, self._request)
+ 
++        self._request = self._adjust_boot_in_reuse_request(storage, self._request)
+         self._clear_existing_mountpoints(storage, self._request)
++
++    @classmethod
++    def _adjust_boot_in_reuse_request(cls, storage, request):
++        """Preserve a supported boot layout when reusing an installation.
++
++        Reformat an existing boot filesystem in place, or keep boot files in
++        the reformatted root, instead of allocating a new /boot partition.
++        This matters for Btrfs: removing a subvolume only frees space inside
++        its volume, not disk space for a new physical partition.
++        """
++        # Only adjust reinstalls that reuse existing data and would remove /boot.
++        if (not request.reused_mount_points
++                or "/boot" not in request.removed_mount_points):
++            return request
++
++        root_device = cls._get_mountpoint_device(storage, "/")
++        boot_device = cls._get_mountpoint_device(storage, "/boot", required=False)
++        # A boot directory or nested subvolume is cleared along with root.
++        boot_in_root = (boot_device is None or boot_device == root_device
++                        or boot_device.depends_on(root_device))
++
++        # A newly allocated root might have a different format or device type.
++        if boot_in_root and "/" not in request.reformatted_mount_points:
++            return request
++
++        boot_filesystem = root_device if boot_in_root else boot_device
++        bootloader = storage.bootloader
++        # The bootloader must be able to read the preserved filesystem format.
++        if boot_filesystem.format.type not in bootloader.stage2_format_types:
++            return request
++
++        # A supported format alone is not enough on an unsupported device type.
++        if boot_filesystem.type not in bootloader.stage2_device_types:
++            return request
++
++        # Encrypted boot files also require bootloader decryption support.
++        if boot_filesystem.encrypted and not bootloader.encryption_support:
++            return request
++
++        # Adjust a private request, leaving the module's original request intact.
++        request = copy.deepcopy(request)
++        request.removed_mount_points.remove("/boot")
++
++        if boot_in_root:
++            # Reformatting root also clears /boot, including nested subvolumes.
++            # Leave their removal to reformat_device to protect reused data.
++            if "/boot" not in request.excluded_mount_points:
++                request.excluded_mount_points.append("/boot")
++            log.debug("Adjusting reuse request: exclude /boot instead of removing it "
++                      "because reformatting root also clears /boot and the bootloader "
++                      "supports the existing layout, avoiding a new /boot partition.")
++        else:
++            # Reformat a separate /boot in place instead of allocating a new one.
++            request.reformatted_mount_points.append("/boot")
++            log.debug("Adjusting reuse request: reformat /boot instead of removing it "
++                      "because the bootloader supports the existing layout, avoiding "
++                      "a new /boot partition.")
++
++        return request
+ 
+     @classmethod
+     def _check_reused_scheme(cls, storage, request):
+@@ -323,6 +385,11 @@
+         """
+         specs = []
+         swap = None
++        # Collect skipped mount points without modifying the request's exclusions,
++        # which are also used when generating kickstart.
++        skipped = set(request.excluded_mount_points)
++        skipped.update(request.reused_mount_points)
++        skipped.update(request.reformatted_mount_points)
+ 
+         # Create partitioning specs based on the default configuration.
+         for spec in get_default_partitioning():
+@@ -331,9 +398,6 @@
+                 continue
+ 
+             # Skip excluded or reused mount points.
+-            skipped = request.excluded_mount_points
+-            skipped.extend(request.reused_mount_points)
+-            skipped.extend(request.reformatted_mount_points)
+             if (spec.mountpoint or spec.fstype) in skipped:
+                 continue
+ 
+--- a/modules/storage/checker/utils.py
++++ b/modules/storage/checker/utils.py
+@@ -15,6 +15,7 @@
+ # License and may only be used or replicated with the express permission of
+ # Red Hat, Inc.
+ #
++import os
+ from collections import defaultdict
+ 
+ from blivet import arch, blockdev, util
+@@ -256,6 +257,48 @@
+                 ).format(stage1.name))
+ 
+ 
++def verify_efivars_available(storage, constraints, report_error, report_warning):
++    """ Verify that UEFI variables are accessible.
++
++    Without them efibootmgr cannot create a boot entry for the installed
++    system, so fail before the disks are reformatted rather than after.
++
++    :param storage: a storage to check
++    :param constraints: a dictionary of constraints
++    :param report_error: a function for error reporting
++    :param report_warning: a function for warning reporting
++    """
++    if not arch.is_efi() or not conf.target.is_hardware:
++        return
++
++    if not storage.bootloader or storage.bootloader.skip_bootloader:
++        return
++
++    if os.path.ismount("/sys/firmware/efi/efivars"):
++        return
++
++    msg = _("UEFI variables are not accessible. The boot entry for the "
++            "installed system cannot be created and the system will not boot.")
++
++    if arch.is_x86() and not _has_cpu_flag("nx"):
++        msg += " " + _("The CPU reports no NX (Execute Disable) support, which "
++                       "makes the kernel disable UEFI runtime services. Enable "
++                       "\"Execute Disable Bit\", \"NX\" or \"XD\" in the firmware "
++                       "setup and start the installation again.")
++
++    report_error(msg)
++
++
++def _has_cpu_flag(flag):
++    """ Is the given flag reported in /proc/cpuinfo? """
++    with open("/proc/cpuinfo") as f:
++        for line in f:
++            if line.startswith("flags"):
++                return flag in line.split()
++
++    return False
++
++
+ def verify_opal_compatibility(storage, constraints, report_error, report_warning):
+     """ Verify the OPAL compatibility.
+ 
+@@ -267,7 +310,7 @@
+     if arch.get_arch() == "ppc64le" and arch.is_powernv():
+         # Check the kernel version.
+         version = _get_opal_firmware_kernel_version()
+-        if _check_opal_firmware_kernel_version(version, "5.10"):
++        if _check_opal_firmware_kernel_version(version, "5.19"):
+             return
+ 
+         # Is /boot on XFS?
+@@ -744,6 +787,7 @@
+         self.add_check(verify_partition_format_sizes)
+         self.add_check(verify_bootloader)
+         self.add_check(verify_gpt_biosboot)
++        self.add_check(verify_efivars_available)
+         self.add_check(verify_opal_compatibility)
+         self.add_check(verify_swap)
+         self.add_check(verify_swap_uuid)

@@ -1,85 +1,100 @@
-cmake_minimum_required(VERSION 3.16)
-project(fedora-dde-installer VERSION 0.3.0 LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.20)
+project(fedora-dde-installer VERSION 0.4.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CTest)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+option(FEDORA_DDE_BUILD_GUI "Build the Qt 6 / DTK 6 desktop" ON)
+set(ANACONDA_SOURCE "" CACHE PATH "Path to the Fedora 45 pyanaconda package")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-option(FEDORA_DDE_BUILD_GUI "Build the Qt 6 / DTK 6 installer" ON)
-option(FEDORA_DDE_DEBUG_CONSOLE "Build the optional developer terminal plugin" OFF)
-set(INSTALL_TARGET "${CMAKE_INSTALL_FULL_DATADIR}/fedora-dde-installer")
-# These are private Qt plugins, not system libraries. Keep the path identical on
-# x86_64 and aarch64 and to DI_INSTALL_MODULE_DIR_ENV in init_environment.sh.
-set(INSTALLER_MODULE_DIR "${CMAKE_INSTALL_PREFIX}/lib/fedora-dde-installer/modules")
-set(INSTALLER_BUILD_OSVERSION "Fedora")
-set(INSTALLER_BUILD_TYPE "Default")
-set(INSTALLER_BUILD_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
-
 if(BUILD_TESTING)
-    add_executable(installer-workflow-test src/tests/InstallWorkflowTest.cpp)
-    target_include_directories(installer-workflow-test PRIVATE src/commons)
-    # The standalone workflow test must retain assertions in Release RPM builds.
-    target_compile_options(installer-workflow-test PRIVATE
-        $<$<CXX_COMPILER_ID:GNU,Clang>:-UNDEBUG>)
-    add_test(NAME installer-workflow COMMAND installer-workflow-test)
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
-    add_test(NAME installer-backend
-        COMMAND ${Python3_EXECUTABLE} -m unittest discover
-            -s ${CMAKE_SOURCE_DIR}/tests/backend -p "test_*.py" -v)
-    set_tests_properties(installer-backend PROPERTIES
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    add_test(NAME simulation COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -v -s tests/session)
+    set_tests_properties(simulation PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/engine")
 endif()
-
-# Allow the non-destructive workflow/backend tests to run without a GUI SDK.
 if(NOT FEDORA_DDE_BUILD_GUI)
     return()
 endif()
 
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Xml DBus Concurrent LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network)
 find_package(Dtk6Core REQUIRED)
 find_package(Dtk6Gui REQUIRED)
 find_package(Dtk6Widget REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(UDisk2 REQUIRED IMPORTED_TARGET udisks2-qt6)
-pkg_check_modules(Parted REQUIRED IMPORTED_TARGET libparted)
-find_package(ICU REQUIRED COMPONENTS uc i18n)
-
-set(LINK_LIBS
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Xml Qt6::DBus Qt6::Concurrent
-    Dtk6::Core Dtk6::Gui Dtk6::Widget
-    PkgConfig::UDisk2 PkgConfig::Parted
-    ICU::uc ICU::i18n)
-add_compile_definitions(DI_PLATFORM_BUILD_ARCH_ENV="${INSTALLER_BUILD_ARCH}")
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_compile_definitions(
-        QT_MESSAGELOGCONTEXT
-        DI_HOME_DIR_ENV="${CMAKE_SOURCE_DIR}"
-        DI_INSTALL_TOOLS_DIR_ENV="${CMAKE_SOURCE_DIR}/tools"
-        DI_CONFIG_DIR_ENV="${CMAKE_SOURCE_DIR}/configs"
-        DI_SRC_DIR_ENV="${CMAKE_SOURCE_DIR}/src"
-        DI_INSTALL_MODULE_DIR_ENV="${CMAKE_BINARY_DIR}/modules"
-        DI_CONFIG_FILE_ENV="/run/fedora-dde-installer/installer.conf"
-        DI_LIVE_DIR_ENV="/run/initramfs/live"
-        DI_I18N_DIR_ENV="${CMAKE_BINARY_DIR}/i18n"
-        DI_OS_VERSION_ENV="Fedora")
-else()
-    # The launcher exports these keys. CommonFunc resolves them through qgetenv.
-    foreach(key IN ITEMS DI_HOME_DIR_ENV DI_INSTALL_TOOLS_DIR_ENV DI_CONFIG_DIR_ENV
-            DI_SRC_DIR_ENV DI_INSTALL_MODULE_DIR_ENV DI_CONFIG_FILE_ENV DI_LIVE_DIR_ENV
-            DI_OS_VERSION_ENV)
-        add_compile_definitions(${key}="${key}")
+add_library(installer-core STATIC
+    src/desktop/core/model.cpp src/desktop/core/volume.cpp
+    src/desktop/core/encode.cpp src/desktop/core/decode.cpp src/desktop/core/controller.cpp)
+set_target_properties(installer-core PROPERTIES AUTOMOC ON)
+target_include_directories(installer-core PUBLIC src/desktop)
+target_link_libraries(installer-core PUBLIC Qt6::Core)
+add_library(session-client STATIC src/desktop/transport/client.cpp)
+set_target_properties(session-client PROPERTIES AUTOMOC ON)
+target_link_libraries(session-client PUBLIC installer-core Qt6::Network)
+add_library(desktop STATIC
+    src/desktop/ui/dialogs.cpp src/desktop/ui/storage.cpp src/desktop/ui/profile.cpp
+    src/desktop/ui/wizard.cpp src/desktop/ui/review.cpp src/desktop/ui/progress.cpp)
+target_include_directories(desktop PUBLIC src/desktop)
+target_link_libraries(desktop PUBLIC installer-core Qt6::Widgets)
+add_library(installer-window STATIC src/desktop/ui/window.cpp)
+target_link_libraries(installer-window PUBLIC desktop Dtk6::Core Dtk6::Gui Dtk6::Widget)
+add_executable(${PROJECT_NAME} src/desktop/main.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE installer-window session-client)
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    function(add_qt_test_executable name)
+        add_executable(${name}-test tests/${name}.cpp)
+        set_target_properties(${name}-test PROPERTIES AUTOMOC ON)
+        target_link_libraries(${name}-test PRIVATE ${ARGN} Qt6::Test)
+    endfunction()
+    add_qt_test_executable(controller installer-core)
+    add_qt_test_executable(client session-client)
+    add_qt_test_executable(desktop desktop)
+    add_qt_test_executable(window installer-window)
+    add_qt_test_executable(roundtrip desktop session-client)
+    add_test(NAME controller COMMAND controller-test)
+    add_test(NAME client COMMAND client-test)
+    add_test(NAME desktop COMMAND desktop-test -platform offscreen)
+    add_test(NAME window-zh COMMAND window-test -platform offscreen)
+    add_test(NAME window-en-scaled COMMAND window-test -platform offscreen)
+    add_test(NAME window-en-2x COMMAND window-test -platform offscreen)
+    set_tests_properties(controller client desktop window-zh window-en-scaled window-en-2x PROPERTIES TIMEOUT 45)
+    set_tests_properties(window-en-2x PROPERTIES ENVIRONMENT "UI_TEST_LOCALE=en_US;QT_SCALE_FACTOR=2")
+    set_tests_properties(window-zh PROPERTIES ENVIRONMENT "UI_TEST_LOCALE=zh_CN;QT_SCALE_FACTOR=1")
+    set_tests_properties(window-en-scaled PROPERTIES ENVIRONMENT "UI_TEST_LOCALE=en_US;QT_SCALE_FACTOR=1.5")
+    add_test(NAME ui-session COMMAND roundtrip-test -platform offscreen)
+    set_tests_properties(ui-session PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/tests" TIMEOUT 90)
+    add_test(NAME anaconda45 COMMAND ${Python3_EXECUTABLE} -B "${PROJECT_SOURCE_DIR}/tests/anaconda45.py")
+    foreach(reference boot storage queue)
+        add_test(NAME ${reference}-reference COMMAND ${Python3_EXECUTABLE} -B
+            "${PROJECT_SOURCE_DIR}/tests/compare_reference.py" ${reference}
+            "${PROJECT_BINARY_DIR}/overlay" "${ANACONDA_SOURCE}")
     endforeach()
-    add_compile_definitions(DI_I18N_DIR_ENV="${INSTALL_TARGET}/i18n")
+    set_tests_properties(storage-reference PROPERTIES TIMEOUT 120)
+    set_tests_properties(anaconda45 ui-session PROPERTIES
+        ENVIRONMENT "UI_PYTHON=${Python3_EXECUTABLE};PYTHONPATH=${PROJECT_SOURCE_DIR}/engine:${PROJECT_BINARY_DIR}/overlay:$ENV{PYTHONPATH}")
+    # Keep offscreen tests independent of the logged-in user's input method
+    # and its D-Bus session. The desktop executable inherits the Live settings.
+    set_property(TEST desktop window-zh window-en-scaled window-en-2x ui-session APPEND
+                 PROPERTY ENVIRONMENT "QT_IM_MODULES=compose" "QT_IM_MODULE=compose")
 endif()
 
-add_subdirectory(i18n)
-add_subdirectory(src)
-add_subdirectory(configs)
-add_subdirectory(tools)
+if(ANACONDA_SOURCE)
+    set(source_args --source "${ANACONDA_SOURCE}")
+endif()
+set(overlay "${PROJECT_BINARY_DIR}/overlay")
+file(GLOB patches CONFIGURE_DEPENDS engine/f45/*.patch)
+add_custom_command(OUTPUT "${overlay}/ready"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${overlay}/pyanaconda"
+    COMMAND ${Python3_EXECUTABLE} -B "${PROJECT_SOURCE_DIR}/engine/build_overlay.py" ${source_args} "${overlay}"
+    COMMAND ${CMAKE_COMMAND} -E touch "${overlay}/ready"
+    DEPENDS engine/build_overlay.py engine/f45/display.py ${patches}
+    VERBATIM)
+add_custom_target(anaconda-overlay ALL DEPENDS "${overlay}/ready")
+set(private "${CMAKE_INSTALL_LIBEXECDIR}/${PROJECT_NAME}")
+install(TARGETS ${PROJECT_NAME} DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS packaging/fedora-dde-installer-launch DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS engine/session DESTINATION ${private})
+install(DIRECTORY engine/dde_session "${overlay}/pyanaconda" DESTINATION ${private} FILES_MATCHING PATTERN "*.py")
+install(FILES packaging/fedora-dde-installer.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/org.fedoradde.installer.policy DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
+install(FILES configs/branding/fedora-dde-installer.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)

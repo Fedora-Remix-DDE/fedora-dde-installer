@@ -1,0 +1,729 @@
+{
+  "date": "2026-12-16",
+  "version": "0.4.0-0.1.fc45",
+  "architecture": "x86_64",
+  "scope": "普通用户使用 Fedora 45 原版和私有模块对照，运行 Qt 离屏界面、临时套接字、内存 Storage 和 Boss 队列。使用临时稀疏普通文件，拦截硬件扫描、设备提交及实际部署。未启动 Live、特权安装、真实设备挂载、引导写入或重启。",
+  "rpm_check": "rpmbuild --nodeps，使用已验签的 Fedora 45 解包依赖，%check 通过 12 个 CTest 目标。未签名本地包的包头和载荷摘要通过，解包检查桌面入口、模块和容量，未安装 RPM 或验证镜像依赖求解。",
+  "inputs_sha256": {
+    "anaconda-core-45.30-1.fc45.x86_64.rpm": "9d62c7574c80b9484c6d3ff5f5a84845a41edf550267c82ed2a7e936b1b71b4f",
+    "anaconda-tui-45.30-1.fc45.x86_64.rpm": "bcca225d8349f116c6bf84d2033e36b80f4799d21ff929f920394bf7f29a12df",
+    "python3-blivet-3.14.2-4.fc45.noarch.rpm": "6f57aa8ae5fee771ca51bd8361ec0eae3ba1dfb4d525b285ed542230a65c62e4"
+  },
+  "implementation_sha256": {
+    "CMakeLists.txt": "5217b3c2b0879a60adcc7f78d8a9db469f885acec112aaa2a672ec0f1113ae82",
+    "engine/build_overlay.py": "b3dbe5d25f41107d0dcca5ec389b08ac83f8aa6edf3ba55802ec0e8f678960dd",
+    "engine/dde_session/__init__.py": "d1d123fbad290de5528bb6b14be831d4a80e137f5dad17638db083c1df2c6040",
+    "engine/dde_session/capacity.py": "03785465b261ebed22c32bca5998be297577ea19f516d8c950a78e031b107c1a",
+    "engine/dde_session/engine.py": "8791bd01f5005bfcd7f536e262c1784cc13b09ff7b4bc3ac3f2cff8dfb58aaaa",
+    "engine/dde_session/guard.py": "5a5cab2e66ca1d50f800614fac9cdc0e344d24709d2257db55451b278f479e62",
+    "engine/dde_session/product.py": "659ed54dbc40f6fce7eb62198514b173e529850a3181cc5a881267a95206e21e",
+    "engine/dde_session/scope.py": "b6cbb3343d1e9af5f9ccec2f4ee3a5d6d409b9cffc13aadd6addec7f7a820a9c",
+    "engine/dde_session/settings.py": "27aa94c008a01edf42ce7caaa406555d32e6878cbaab239b2f4acb6e997daeb8",
+    "engine/dde_session/storage.py": "91e5578c5b8368d60dbaf79ebbd45d9d65664618f4a4bf4cc6f98909d22e19dc",
+    "engine/dde_session/tasks.py": "7ce50cddb40a92cf22e28d14d987362d3d043bd883b8e86061e7e6da39b2a8fb",
+    "engine/dde_session/transaction.py": "6e8070f44eb7c552ebb71e319d7f978c9a3301a1a422a7fab413c77bd303cf66",
+    "engine/dde_session/transport.py": "849bccd9b37b6c10c229480360ec203789e9b3485753e5ba1803aea5930d275b",
+    "engine/f45/01-upstream.patch": "418ae006962ed03e7b761664366d44b68609161546f78eeb336f7c2f55e1f4e4",
+    "engine/f45/02-remix.patch": "f7fdbd643ba93deaa1b057e4351e12872f3bb6e21c0686fd353454a6962d7eef",
+    "engine/f45/03-esp.patch": "957a5477fede3a98d8ce0e009635183e08417a679b55abc427eb58ac75ab739d",
+    "engine/f45/COPYING.Anaconda": "4e5c6316d44ccbdc1260ab522076aecf51b8b4acd8bc073f60039e23b1852b72",
+    "engine/f45/display.py": "320b99a9912244b4168bdddf4ba7cebab70187ffa7f4c13e470dea5acc15a438",
+    "engine/session": "4dd11ea1b01929e6f2410f8b3ee5e84f8323e2da1e7cad4ec1cd69c3fd50f7be",
+    "packaging/fedora-dde-installer-launch": "e3dca9d823accaafa991fb1b3b9c404c3fa05b2525e77628a81fd65a730a7bc7",
+    "packaging/fedora-dde-installer.desktop": "538ad6b08388095fc1bbd5363bc4b80754c7c0c138d9e353d0763ac19139ccae",
+    "packaging/fedora-dde-installer.spec": "22aa8ee9c2d1174b7fe1e1e5ed2c80fea795454fd20bc0ab65e3d3d7e879e443",
+    "packaging/org.fedoradde.installer.policy": "2b92b917f6eeb2c831191e1710d35c225421c960816f449966c534c571c3b0c3",
+    "src/desktop/core/controller.cpp": "dbe230a94a4d4cd73f88a047ec432be33574a83e75c2e29daf9414df75e70c6d",
+    "src/desktop/core/controller.h": "34d7bdc14699ce529a3772e14441efe0bf298b13dd3f748bc7af24bfafaefc6b",
+    "src/desktop/core/decode.cpp": "043dc8ba93d6ea98740a8ea45ee94c6d6b2d115c2c76bc0837c013303ae59b40",
+    "src/desktop/core/encode.cpp": "a99e5d3767a9e946f40c886c8da74577e746326f21b46810dc9a2b7856413059",
+    "src/desktop/core/model.cpp": "c279e99f926eb3c849f9eee0fec526089855fd052bc09c81cf13dbe0dd7c44a0",
+    "src/desktop/core/model.h": "d597aa461bcc68735d8b0e3c2ef647cfbf37bf80ca4e0db9a2bffabf0661fb0b",
+    "src/desktop/core/protocol.h": "412d0b451b338ac94b795b38a8db7d6fe8b0f33bf4da52f7bbe5ae7ab6e75772",
+    "src/desktop/core/session.h": "cd31c5fd12ce1d59a5f4bd2bc3f27c7a7538302c497ab6cfc245361d99232777",
+    "src/desktop/core/volume.cpp": "213ee357970d67fa09673639337c36089dd1792e9449c63b72320b01f00aa255",
+    "src/desktop/main.cpp": "7a93cd7e92cff641e566fb5b210a19af8922a4e909d590866977b791c7f23fa5",
+    "src/desktop/transport/client.cpp": "c35a1e030e264be7c6ab373c35b846f40ca9e383d3ff81f6d2e631f446090bab",
+    "src/desktop/transport/client.h": "74a2c368bc5046387bf9b060cb20bb395eb81b1b613c2430626bc486591debcf",
+    "src/desktop/ui/controls.h": "f57d64767f51205f5847047943e276351be4eefe9722731632f75dbbf4a39ae9",
+    "src/desktop/ui/dialogs.cpp": "bf5dd58c4458fc1563f32e1e79ce11765d2be7a0a151cefb9f2ed3c6d070cae0",
+    "src/desktop/ui/pages.h": "e7d05993ec8501b45606c344083c37fbb8bf568f6864ea8cdeecaa94d6920af3",
+    "src/desktop/ui/profile.cpp": "a804292be91cd018268a3a9d7b5e5c859ec0c5593e352d7e01723197121bcfe7",
+    "src/desktop/ui/profile.h": "07135cd47f43031f200a81dc31bfc426a5dfcc81296c869c895889e8b0e5f454",
+    "src/desktop/ui/progress.cpp": "fd5f2a61ebabaa38ad115035eb17c8d9cb5434001df0b4b2efdddf861c2075c6",
+    "src/desktop/ui/review.cpp": "72ae8a514775438b094bb7f5b01d79f38b2ccad738239f9a03c1b657abb87776",
+    "src/desktop/ui/storage.cpp": "bc2194949691c4c2131f873f6d6758632512ce4bdd2f8e1b801cc3d35285c4cf",
+    "src/desktop/ui/storage.h": "16ccb0497668e04494292b262fdb7a9503b8dcac38e12bdd8d73ddfef5826f53",
+    "src/desktop/ui/window.cpp": "ec93fd081636596486ee72b05e21511cedb652d2484a15bbd850e1e040e9c7e9",
+    "src/desktop/ui/window.h": "7fb2b44067eda58bce7f8879faa5be65f82bbfe4d77e560297ccaec8edc2f3fb",
+    "src/desktop/ui/wizard.cpp": "2a80676a33bb0070276cbe34d9d5aa267dae5a30762cccceb51ed21aa637dabe",
+    "src/desktop/ui/wizard.h": "986c9c6cad564deba733a763529756f992a4222e2003264427fb57d9e2d366b1",
+    "tests/anaconda45.py": "8d4467cee0daa35ebc5f0c0bc7178156c3a03345e5a480b427cbeb9cfd28b293",
+    "tests/client.cpp": "83893a3f83d788743136549451cf0a4c21e6d956c4faa7e4558188611e40f3f8",
+    "tests/compare_reference.py": "c0cd0ab74632c0ddd3b035032c0003408400bc94e1ac0c03177e3c76eb5d0147",
+    "tests/controller.cpp": "ea472c92b5a70579b99df4e779703a697782a3e8cefe66d6df5175152a0ca9d8",
+    "tests/desktop.cpp": "998884b4fd5943f75e0a4d15854d982ec42be9f0675a7614ee18c820b43552b5",
+    "tests/fixtures.h": "12db4d2d7d3799558b917944f998ea3636d43e1546b9761c1b852a6bb560a5ed",
+    "tests/planning.py": "2252ce7748acfa296aa7ed45ca2308933db6ff70e923c145a8aeafa02641dbaa",
+    "tests/queue_trace.py": "2f85f7f908575be363c06011e5acf370a6d11b67d01864791ca235507102ddab",
+    "tests/roundtrip.cpp": "d1d2daab9c6b589448000dd2ff9808127dfc2366d438c8366214c41e8988fbce",
+    "tests/session/test_scope.py": "d95cea36d358e59cac262920f2e9c82f7a10a8a104905ef6de57fee098bcc2c9",
+    "tests/session/test_transaction.py": "0937f1a85ffd3f103c9be381560666ce7bdbf0acbda3ab061ae3d69cad2b7a21",
+    "tests/ui_session.py": "66ce863620d278b17a6e3c066196b49b12b4ff7bf8c9581cde9a72513fab6592",
+    "tests/window.cpp": "4e9da3c1a6867907ab3d0bc4057de573967048d5ecb5180835f9f7a1c42b388c"
+  },
+  "tests": {
+    "simulation": [
+      "test_ambiguous_reinstall",
+      "test_bios_no_esp",
+      "test_duplicate_mount_empty_mount_stale_row",
+      "test_explicit_reclaim_only",
+      "test_explicit_root_boot_cannot_be_silently_changed",
+      "test_explicit_shrink_missing",
+      "test_foreign_efi_or_swap_and_missing_format",
+      "test_free_space_must_not_erase",
+      "test_initialization_requires_complete_sequence_and_empty_disk",
+      "test_minimums_in_bytes_new_and_existing",
+      "test_missing_or_replaced_home",
+      "test_no_unrequested_format_or_deletion",
+      "test_protected_and_overlapping_dependencies",
+      "test_root_boot_has_no_implicit_ext4_requirement",
+      "test_smaller_16_gb_needs_a_feasible_boot_layout",
+      "test_model_devices_and_one_use",
+      "test_apply_is_not_commit_and_replay_is_impossible",
+      "test_changed_inputs",
+      "test_edit_disconnect_and_rescan_revoke_confirmation",
+      "test_failed_preflight_never_reuses_previous_review",
+      "test_failed_start_is_terminal",
+      "test_fatal_unblocks_boss_without_offer_to_continue",
+      "test_lost_start_reply_recovers_same_confirmed_task",
+      "test_next_question_inside_reply",
+      "test_no_cannot_be_reported_as_success",
+      "test_refresh_never_restarts_or_confirms_an_unreachable_task"
+    ],
+    "controller": [
+      "parseFailures",
+      "onlyPreselectTheSoleSuggestedDisk",
+      "previewFailureAndRetry",
+      "refusedCommitOnlyAllowsBack",
+      "invalidatedAtCommit",
+      "lostCommitCannotReplay",
+      "staleOrWrongPlan",
+      "scanFailureAndRecovery",
+      "credentialsAndUnavailableDevices",
+      "terminalAndAnswerRaces",
+      "wrongTaskOrUnexpectedSuccess",
+      "failureBeforeStart",
+      "encryptedGrantReplacement"
+    ],
+    "client": [
+      "splitAndCoalescedFrames",
+      "disconnectAtCommit",
+      "launchAndConnectionFailure",
+      "unexpectedOwner",
+      "noReply",
+      "oversizedRequestIsNotWritten",
+      "malformedOrTruncated",
+      "refusedClose",
+      "previewTimeoutAndQuietInstallation",
+      "badCloseNeverRestarts",
+      "cleanupOutcomes(delayed-ok)",
+      "cleanupOutcomes(return-live)",
+      "cleanupOutcomes(restart-unavailable)",
+      "cleanupOutcomes(missing)",
+      "cleanupOutcomes(wrong-code)",
+      "cleanupOutcomes(invalid-code)",
+      "cleanupOutcomes(no-ack)"
+    ],
+    "desktop": "passed",
+    "window-zh": [
+      "repeatedClose",
+      "cancelStorage",
+      "promptsAndDisconnect",
+      "rescanWithOpenEditor",
+      "questions",
+      "mouseAndKeyboardSelection",
+      "layoutAndMessages",
+      "storageAndProfileRequest",
+      "hiddenControlsCannotChangePolicy",
+      "failedDeviceRequests",
+      "reclaimAndReinstall",
+      "factoryConstraints",
+      "volumeChanges",
+      "reviewAndExit",
+      "closeWhileConnecting",
+      "staleReview",
+      "restartOnlyAfterSuccess"
+    ],
+    "window-en-scaled": [
+      "repeatedClose",
+      "cancelStorage",
+      "promptsAndDisconnect",
+      "rescanWithOpenEditor",
+      "questions",
+      "mouseAndKeyboardSelection",
+      "layoutAndMessages",
+      "storageAndProfileRequest",
+      "hiddenControlsCannotChangePolicy",
+      "failedDeviceRequests",
+      "reclaimAndReinstall",
+      "factoryConstraints",
+      "volumeChanges",
+      "reviewAndExit",
+      "closeWhileConnecting",
+      "staleReview",
+      "restartOnlyAfterSuccess"
+    ],
+    "window-en-2x": [
+      "repeatedClose",
+      "cancelStorage",
+      "promptsAndDisconnect",
+      "rescanWithOpenEditor",
+      "questions",
+      "mouseAndKeyboardSelection",
+      "layoutAndMessages",
+      "storageAndProfileRequest",
+      "hiddenControlsCannotChangePolicy",
+      "failedDeviceRequests",
+      "reclaimAndReinstall",
+      "factoryConstraints",
+      "volumeChanges",
+      "reviewAndExit",
+      "closeWhileConnecting",
+      "staleReview",
+      "restartOnlyAfterSuccess"
+    ],
+    "ui-session": [
+      "fromWidgetsToSession(explicit-yes)",
+      "fromWidgetsToSession(explicit-no)",
+      "fromWidgetsToSession(scan-retry)",
+      "fromWidgetsToSession(stale-preview)",
+      "fromWidgetsToSession(reconnect)",
+      "fromWidgetsToSession(start-failure)",
+      "fromWidgetsToSession(auto-btrfs)",
+      "fromWidgetsToSession(auto-crypt)"
+    ],
+    "anaconda45": [
+      "test_account_clock_and_l10n_are_real_module_data",
+      "test_automatic_template_and_exclusion",
+      "test_boss_task_once",
+      "test_desktop_interface",
+      "test_efi_candidate_floor",
+      "test_foreign_boot_entry_and_kernel_failure",
+      "test_keyboard_timeout_stops_before_partitioning",
+      "test_live_copy_records_efi_filters_and_reports_failure",
+      "test_local_socket_disconnect_and_reconnect",
+      "test_manual_request_keeps_home_and_no_boot",
+      "test_missing_stopped_and_failed_final_status_read",
+      "test_no_target_cleanup_outside_target_and_failure_propagates",
+      "test_official_settings_interfaces_and_account_changes",
+      "test_payload_requires_an_active_readable_image",
+      "test_preview_through_official_storage_write_boundary",
+      "test_real_blivet_stage2",
+      "test_real_dbus_structures_from_request_to_commit_barrier",
+      "test_reinstall_preserves_boot_location",
+      "test_response_reply_lost",
+      "test_task_polling_and_finish",
+      "test_task_timeout_does_not_read_results",
+      "test_validation_warnings_and_errors"
+    ],
+    "boot-reference": "18 matching stage2 outcomes",
+    "storage-reference": {
+      "layout": 64,
+      "existing": 11,
+      "advanced": 12,
+      "shrink": 1,
+      "multi": 12
+    },
+    "queue-reference": {
+      "original": [
+        27,
+        28
+      ],
+      "remix": [
+        28,
+        29
+      ],
+      "interruptions": 112
+    }
+  },
+  "device_trace": {
+    "actions": [
+      [
+        "create",
+        "device",
+        "fixture-part",
+        "fixture-part",
+        {
+          "disks": "fixture-drive",
+          "bytes": "19327352832",
+          "existing": "False",
+          "format": "ext4",
+          "mount-point": "/"
+        }
+      ],
+      [
+        "create",
+        "format",
+        "fixture-part",
+        "fixture-part",
+        {
+          "disks": "fixture-drive",
+          "bytes": "19327352832",
+          "existing": "False",
+          "format": "ext4",
+          "mount-point": "/"
+        }
+      ]
+    ],
+    "boundary": [
+      "teardown",
+      "do_it",
+      "bootable"
+    ]
+  },
+  "manual_trace": "planner ['reset', 'configure', 'finish', 'validate', 'finish', 'apply'] {'/': 'fixture-part'}",
+  "identical_grub_stage2_results": [
+    "stage2 EFIGRUB gpt btrfs encrypted False allowed True",
+    "stage2 EFIGRUB gpt btrfs encrypted True allowed False",
+    "stage2 EFIGRUB gpt ext4 encrypted False allowed True",
+    "stage2 EFIGRUB gpt ext4 encrypted True allowed False",
+    "stage2 EFIGRUB gpt xfs encrypted False allowed True",
+    "stage2 EFIGRUB gpt xfs encrypted True allowed False",
+    "stage2 GRUB2 gpt btrfs encrypted False allowed True",
+    "stage2 GRUB2 gpt btrfs encrypted True allowed False",
+    "stage2 GRUB2 gpt ext4 encrypted False allowed True",
+    "stage2 GRUB2 gpt ext4 encrypted True allowed False",
+    "stage2 GRUB2 gpt xfs encrypted False allowed True",
+    "stage2 GRUB2 gpt xfs encrypted True allowed False",
+    "stage2 GRUB2 msdos btrfs encrypted False allowed True",
+    "stage2 GRUB2 msdos btrfs encrypted True allowed False",
+    "stage2 GRUB2 msdos ext4 encrypted False allowed True",
+    "stage2 GRUB2 msdos ext4 encrypted True allowed False",
+    "stage2 GRUB2 msdos xfs encrypted False allowed True",
+    "stage2 GRUB2 msdos xfs encrypted True allowed False"
+  ],
+  "iso_build_tests": {
+    "vm-storage-probe-test.py": 15,
+    "vm-session-probe-test.py": 13,
+    "vm-controller-regression.py": 16
+  },
+  "guest_request_schema_only": {
+    "bios-ext4": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "bios-luks-ext4": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "bios-mbr-ext4": {
+      "mode": "free",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "uefi-btrfs": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "uefi-luks-btrfs-small": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "uefi-luks-xfs": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": false
+    },
+    "uefi-preserve": {
+      "mode": "advanced",
+      "method": "INTERACTIVE",
+      "root_boot": false
+    },
+    "uefi-small": {
+      "mode": "erase",
+      "method": "AUTOMATIC",
+      "root_boot": true
+    },
+    "uefi-xfs-home-swap": {
+      "mode": "advanced",
+      "method": "INTERACTIVE",
+      "root_boot": false
+    }
+  },
+  "desktop_ui": {
+    "versions": {
+      "Qt": "6.12.1",
+      "dtk6widget": "6.7.57-1.fc45",
+      "dtk6gui": "6.7.57-1.fc45",
+      "deepin-qt6integration": "6.7.57-1.fc45",
+      "fcitx5-qt6": "5.1.17-2.fc45"
+    },
+    "platform": "offscreen",
+    "window_cases_per_target": 17,
+    "runs_per_target_until_fail": 10,
+    "quit_cancel_cycles": 480,
+    "editor_cancel_cycles": 360,
+    "other_styles_cases": {
+      "Fusion 100%": 17,
+      "Fusion 200%": 17,
+      "Breeze 100%": 17,
+      "Breeze 200%": 17
+    },
+    "sanitizers": "最后一次 Qt Compose 离屏 ASan、UBSan、LSan 检查 7/7 通过，无泄漏豁免。另关掉退出时泄漏检查，ASan 与 UBSan 7 个目标各连续 3 轮通过。",
+    "test_geometry_logical_pixels": {
+      "window-zh": [
+        "quit-cancel 16 window QRect(2,2 768x720) page QRect(26,63 716x512) user QPoint(126,147)",
+        "storage-cancel 12 scroll 60 add QPoint(43,572)",
+        "question QRect(2,2 768x720) page QRect(26,63 716x512) text QSize(698, 415)",
+        "long-error QRect(2,2 768x720) page QRect(26,63 716x512) footer QRect(614,598 128x38)"
+      ],
+      "window-en-scaled": [
+        "quit-cancel 16 window QRect(1,1 501x485) page QRect(12,53 477x301) user QPoint(108,137)",
+        "storage-cancel 12 scroll 310 add QPoint(29,351)",
+        "question QRect(1,1 501x485) page QRect(12,53 477x301) text QSize(459, 204)",
+        "long-error QRect(1,1 501x485) page QRect(12,53 477x301) footer QRect(401,377 88x38)"
+      ],
+      "window-en-2x": [
+        "quit-cancel 16 window QRect(1,1 368x352) page QRect(12,53 344x168) user QPoint(108,137)",
+        "storage-cancel 12 scroll 443 add QPoint(29,218)",
+        "question QRect(1,1 368x352) page QRect(12,53 344x168) text QSize(326, 71)",
+        "long-error QRect(1,1 368x352) page QRect(12,53 344x168) footer QRect(268,244 88x38)"
+      ]
+    },
+    "prior_probe": "760×530 普通 Qt 向导，报错使页面起点从 y=65 变为 y=95，1900 个连续英文字母把宽度撑到 12254。断线后 Esc 触发过期 respond 且窗口无法关闭。",
+    "limitations": "未复现单按 Esc 累积错位。没有实测 Live 合成器、窗口装饰、跨屏输入法、授权、实际设备操作和重启。两项可独立复现的外部退出期泄漏仍保留。",
+    "observed_exit_leaks": [
+      {
+        "target": "window-en-2x",
+        "symbol": "OrgDeepinDTKPreference",
+        "bytes": 352,
+        "allocations": 4,
+        "independent_reproducer": "只构造 DApplication，80 ms 后正常退出，或使用 QTest::qWait(100)。两种都出现过相同泄漏。"
+      },
+      {
+        "target": "ui-session",
+        "symbol": "fcitx::FcitxTheme",
+        "bytes": 4760,
+        "allocations": 31,
+        "independent_reproducer": "Qt 离屏继承 Fcitx 输入法，QApplication 和 QLineEdit 切换焦点。Compose 对照 3 轮未出现。"
+      }
+    ],
+    "refactor_findings": [
+      "英文 200% 提问使窗口从 368×356 增至 368×373，修复后前后均为 368×352。",
+      "重装目标列表 count 为 1 时 currentIndex 仍为 -1，修复后显式显示实际将提交的目标。"
+    ],
+    "additional_runs": {
+      "zh_CN": [
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(2,2 768x720) page QRect(26,63 716x512) text QSize(698, 415)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.25",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(2,2 608x592) page QRect(26,63 556x384) text QSize(538, 287)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.5",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 501x485) page QRect(12,53 477x301) text QSize(459, 204)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.75",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 425x409) page QRect(12,53 401x225) text QSize(383, 128)"
+        },
+        {
+          "QT_SCALE_FACTOR": "2",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 368x352) page QRect(12,53 344x168) text QSize(326, 71)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": 120,
+          "cases_passed": 17,
+          "question": "question QRect(2,2 608x592) page QRect(26,63 556x384) text QSize(538, 287)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": 144,
+          "cases_passed": 17,
+          "question": "question QRect(1,1 501x485) page QRect(12,53 477x301) text QSize(459, 204)"
+        }
+      ],
+      "en_US": [
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(2,2 768x720) page QRect(26,63 716x512) text QSize(698, 415)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.25",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(2,2 608x592) page QRect(26,63 556x384) text QSize(538, 287)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.5",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 501x485) page QRect(12,53 477x301) text QSize(459, 204)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1.75",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 425x409) page QRect(12,53 401x225) text QSize(383, 128)"
+        },
+        {
+          "QT_SCALE_FACTOR": "2",
+          "QT_FONT_DPI": "default",
+          "cases_passed": 17,
+          "question": "question QRect(1,1 368x352) page QRect(12,53 344x168) text QSize(326, 71)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": 120,
+          "cases_passed": 17,
+          "question": "question QRect(2,2 608x592) page QRect(26,63 556x384) text QSize(538, 287)"
+        },
+        {
+          "QT_SCALE_FACTOR": "1",
+          "QT_FONT_DPI": 144,
+          "cases_passed": 17,
+          "question": "question QRect(1,1 501x485) page QRect(12,53 477x301) text QSize(459, 204)"
+        }
+      ]
+    },
+    "exit_leak_origin": "以下两次退出期泄漏及独立复现来自前轮记录。本轮 Compose 离屏检测没有再报出。",
+    "focus_probe": "临时离屏探针中，完成页两个按钮在非活动与活动配色下均可用，重新激活后用空格键选择返回 Live 桌面，只发出一次不重启的退出请求。"
+  },
+  "ui_session_trace": [
+    "simulation explicit-yes authorized 1 started 1 recovered 0 exit 0",
+    "simulation explicit-no authorized 1 started 1 recovered 0 exit 1",
+    "simulation scan-retry authorized 1 started 1 recovered 0 exit 0",
+    "simulation stale-preview authorized 1 started 1 recovered 0 exit 0",
+    "simulation reconnect authorized 1 started 1 recovered 1 exit 0",
+    "simulation start-failure authorized 1 started 0 recovered 0 exit 1",
+    "simulation auto-btrfs authorized 1 started 1 recovered 0 exit 0",
+    "simulation auto-crypt authorized 1 started 1 recovered 0 exit 0"
+  ],
+  "guest_request_schema_origin": "保留上一轮九种场景的请求结构记录，本轮没有启动虚拟机。",
+  "local_rpm_sha256": {
+    "fedora-dde-installer-0.4.0-0.1.fc45.x86_64.rpm": "917d227b24a16839bd06cb2829386ef83f64f1a3bdf9c46997b4bd8d6f503231"
+  },
+  "validation": {
+    "ctest_passed": 12,
+    "rpm_ctest_passed": 12,
+    "core_and_socket_runs_per_target": 10,
+    "ui_session_runs": 3,
+    "engine_and_packaging_unchanged": false,
+    "offscreen_input_context": "Qt Compose",
+    "simulated_start_and_restart": true,
+    "unpacked_rpm": {
+      "anaconda45": 22,
+      "ui_session": 8,
+      "storage": 100,
+      "queues": 2
+    },
+    "upstream_comparison": "本地 Anaconda 46.12 72d462d 的自动分区模块 21 个函数与私有包 AST 相同。校验器 36 个函数中只有 efivars 路径常量与同值字面量的写法差异。",
+    "notes": "RPM 使用已有解包依赖和 --nodeps 构建。未在干净 buildroot 验证依赖求解。BLS、EFI 回退目录保护、确认流程和仅安装器自身的卸载保留 Remix 策略。",
+    "settings_interfaces": "使用真实 Users、Timezone、Localization 服务与 Network 接口，模拟网络、键盘映射任务和系统语言列表，核对管理员和 root 切换、键盘、时区、主机名、NTP 和配置摘要。"
+  },
+  "storage_reference": {
+    "reference": "anaconda-core-45.30-1.fc45 / fedora / LIVE_OS",
+    "compared": "原版和私有包各 64 组自动方案，核对设备关系、加密状态、挂载、引导角色、动作次序和拒绝理由。排除随机标识与分区大小。其余为私有包的结果断言。",
+    "accepted": 40,
+    "rejected": 24,
+    "successful_reviews_checked_before_write": 76,
+    "cases": {
+      "layout": [
+        "layout False False BTRFS free False False accepted",
+        "layout False False BTRFS free False True accepted",
+        "layout False False BTRFS free True False accepted",
+        "layout False False BTRFS free True True rejected",
+        "layout False False LVM free False False accepted",
+        "layout False False LVM free False True accepted",
+        "layout False False LVM free True False rejected",
+        "layout False False LVM free True True rejected",
+        "layout False False LVM_THINP free False False accepted",
+        "layout False False LVM_THINP free False True accepted",
+        "layout False False LVM_THINP free True False rejected",
+        "layout False False LVM_THINP free True True rejected",
+        "layout False False PLAIN free False False accepted",
+        "layout False False PLAIN free False True accepted",
+        "layout False False PLAIN free True False accepted",
+        "layout False False PLAIN free True True rejected",
+        "layout False True BTRFS erase False False accepted",
+        "layout False True BTRFS erase False True accepted",
+        "layout False True BTRFS free True False accepted",
+        "layout False True BTRFS free True True rejected",
+        "layout False True LVM erase False False accepted",
+        "layout False True LVM erase False True accepted",
+        "layout False True LVM free True False rejected",
+        "layout False True LVM free True True rejected",
+        "layout False True LVM_THINP erase False False accepted",
+        "layout False True LVM_THINP erase False True accepted",
+        "layout False True LVM_THINP free True False rejected",
+        "layout False True LVM_THINP free True True rejected",
+        "layout False True PLAIN erase False False accepted",
+        "layout False True PLAIN erase False True accepted",
+        "layout False True PLAIN free True False accepted",
+        "layout False True PLAIN free True True rejected",
+        "layout True False BTRFS free False False accepted",
+        "layout True False BTRFS free False True accepted",
+        "layout True False BTRFS free True False accepted",
+        "layout True False BTRFS free True True rejected",
+        "layout True False LVM free False False accepted",
+        "layout True False LVM free False True accepted",
+        "layout True False LVM free True False rejected",
+        "layout True False LVM free True True rejected",
+        "layout True False LVM_THINP free False False accepted",
+        "layout True False LVM_THINP free False True accepted",
+        "layout True False LVM_THINP free True False rejected",
+        "layout True False LVM_THINP free True True rejected",
+        "layout True False PLAIN free False False accepted",
+        "layout True False PLAIN free False True accepted",
+        "layout True False PLAIN free True False accepted",
+        "layout True False PLAIN free True True rejected",
+        "layout True True BTRFS erase False False accepted",
+        "layout True True BTRFS erase False True accepted",
+        "layout True True BTRFS free True False accepted",
+        "layout True True BTRFS free True True rejected",
+        "layout True True LVM erase False False accepted",
+        "layout True True LVM erase False True accepted",
+        "layout True True LVM free True False rejected",
+        "layout True True LVM free True True rejected",
+        "layout True True LVM_THINP erase False False accepted",
+        "layout True True LVM_THINP erase False True accepted",
+        "layout True True LVM_THINP free True False rejected",
+        "layout True True LVM_THINP free True True rejected",
+        "layout True True PLAIN erase False False accepted",
+        "layout True True PLAIN erase False True accepted",
+        "layout True True PLAIN free True False accepted",
+        "layout True True PLAIN free True True rejected"
+      ],
+      "existing": [
+        "existing False False manual",
+        "existing False False reinstall",
+        "existing False False advanced",
+        "existing False False erase",
+        "existing True False manual",
+        "existing True False reinstall",
+        "existing True False advanced",
+        "existing True False erase",
+        "existing False True free",
+        "existing False True reclaim",
+        "existing False True erase"
+      ],
+      "advanced": [
+        "advanced True True PARTITION",
+        "advanced True True LVM",
+        "advanced True True PARTITION",
+        "advanced True False PARTITION",
+        "advanced True False LVM",
+        "advanced True False PARTITION",
+        "advanced False True PARTITION",
+        "advanced False True LVM",
+        "advanced False True PARTITION",
+        "advanced False False PARTITION",
+        "advanced False False LVM",
+        "advanced False False PARTITION"
+      ],
+      "shrink": [
+        "shrink 8192"
+      ],
+      "multi": [
+        "multi PLAIN 1 free",
+        "multi PLAIN 1 erase",
+        "multi PLAIN 2 free",
+        "multi PLAIN 2 erase",
+        "multi BTRFS 1 free",
+        "multi BTRFS 1 erase",
+        "multi BTRFS 2 free",
+        "multi BTRFS 2 erase",
+        "multi LVM 1 free",
+        "multi LVM 1 erase",
+        "multi LVM 2 free",
+        "multi LVM 2 erase"
+      ]
+    }
+  },
+  "queue_reference": {
+    "scope": "两种订阅模块可用性。拦截本地及 D-Bus 任务入口，分别注入中断。实际任务体没有运行。",
+    "extra_step": "Remove DDE Live packages",
+    "without_subscription": [
+      "LOCALIZATION.PopulateMissingKeyboardConfigurationWithTask",
+      "STORAGE.InstallWithTasks",
+      "RUNTIME.RunScriptsWithTask",
+      "SECURITY.DiscoverRealmWithTask",
+      "SECURITY.PreconfigureFIPSWithTask",
+      "SECURITY.PreInstallWithTask",
+      "PAYLOADS.InstallWithTasks",
+      "STORAGE.WriteConfigurationWithTask",
+      "Configure bootloader",
+      "Install bootloader",
+      "PAYLOADS.PostInstallWithTasks",
+      "SECURITY.InstallWithTask",
+      "SECURITY.InstallWithTasks",
+      "TIMEZONE.InstallWithTasks",
+      "SERVICES.InstallWithTasks",
+      "LOCALIZATION.InstallWithTasks",
+      "NETWORK.InstallWithTask",
+      "Network configuration",
+      "USERS.InstallWithTasks",
+      "Generate initramfs",
+      "SECURITY.ConfigureFIPSWithTask",
+      "SECURITY.JoinRealmWithTask",
+      "STORAGE.FixZIPLBootloaderWithTask",
+      "Store kickstarts",
+      "RUNTIME.RunScriptsWithTask",
+      "Remove DDE Live packages",
+      "Copy installation logs",
+      "Set file contexts"
+    ],
+    "with_subscription": [
+      "LOCALIZATION.PopulateMissingKeyboardConfigurationWithTask",
+      "STORAGE.InstallWithTasks",
+      "RUNTIME.RunScriptsWithTask",
+      "SECURITY.DiscoverRealmWithTask",
+      "SECURITY.PreconfigureFIPSWithTask",
+      "SECURITY.PreInstallWithTask",
+      "PAYLOADS.InstallWithTasks",
+      "STORAGE.WriteConfigurationWithTask",
+      "Configure bootloader",
+      "Install bootloader",
+      "PAYLOADS.PostInstallWithTasks",
+      "SECURITY.InstallWithTask",
+      "SECURITY.InstallWithTasks",
+      "TIMEZONE.InstallWithTasks",
+      "SERVICES.InstallWithTasks",
+      "LOCALIZATION.InstallWithTasks",
+      "NETWORK.InstallWithTask",
+      "Network configuration",
+      "SUBSCRIPTION.InstallWithTasks",
+      "USERS.InstallWithTasks",
+      "Generate initramfs",
+      "SECURITY.ConfigureFIPSWithTask",
+      "SECURITY.JoinRealmWithTask",
+      "STORAGE.FixZIPLBootloaderWithTask",
+      "Store kickstarts",
+      "RUNTIME.RunScriptsWithTask",
+      "Remove DDE Live packages",
+      "Copy installation logs",
+      "Set file contexts"
+    ]
+  }
+}

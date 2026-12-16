@@ -1,8 +1,0 @@
-#!/bin/bash
-set -euo pipefail
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-unset LD_PRELOAD LD_LIBRARY_PATH PYTHONPATH PYTHONHOME BASH_ENV ENV
-[[ "$EUID" -eq 0 && "$#" -eq 0 ]] || exit 1
-source /usr/share/fedora-dde-installer/tools/scripts/init_environment.sh
-/usr/share/fedora-dde-installer/tools/fedora-dde-installer-preinit
-exec /usr/bin/python3 -I /usr/share/fedora-dde-installer/tools/scripts/fedora_wayland.py

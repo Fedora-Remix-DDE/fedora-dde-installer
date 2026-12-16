@@ -3,7 +3,7 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>Fedora Remix DDE</vendor>
-  <vendor_url>https://github.com/Fedora-DDE-Remix</vendor_url>
+  <vendor_url>https://github.com/Fedora-Remix-DDE</vendor_url>
   <icon_name>fedora-dde-installer</icon_name>
   <action id="org.fedoradde.installer.launch">
     <description>Install Fedora Remix DDE</description>
@@ -15,6 +15,6 @@
       <allow_inactive>no</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/fedora-dde-installer-launch</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/fedora-dde-installer/session</annotate>
   </action>
 </policyconfig>
