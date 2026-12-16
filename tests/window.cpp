@@ -253,7 +253,10 @@ private slots:
         get<QCheckBox>(&w, "approve")->setChecked(true);
         w.click("next");
         QCOMPARE(w.messages.takeFirst()["op"], "commit");
-        Object question{{"token", "ask1"}, {"message", "Continue?\n" + QString(2400, 'x')}};
+        // Soft wrapping depends on the fonts available in the RPM buildroot.
+        const auto prompt = QStringLiteral("Continue?\n") + QStringLiteral("Detail\n").repeated(100)
+                            + QString(2400, 'x');
+        Object question{{"token", "ask1"}, {"message", prompt}};
         Object running{{"state", "running"}, {"task", "/task/1"}, {"step", 3}, {"steps", 40}, {"question", question}};
         w.receive(running);
         capture(&w, "question");
@@ -262,8 +265,8 @@ private slots:
         auto *text = get<QPlainTextEdit>(&w, "status");
         QVERIFY(text->viewport()->height() >= text->fontMetrics().lineSpacing() * 2);
         qInfo() << "question" << w.geometry() << "page" << page << "text" << text->viewport()->size();
+        QTRY_VERIFY(text->verticalScrollBar()->maximum() > 0);
         const auto pos = text->verticalScrollBar()->maximum();
-        QVERIFY(pos > 0);
         text->verticalScrollBar()->setValue(pos);
         for (int i = 0; i < 10; ++i) {
             QEvent quit(QEvent::Quit);

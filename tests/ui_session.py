@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from anaconda45 import manual_fixture, settings_fixture
+from kernel_fixture import filesystem_drivers
 from dde_session import capacity, guard
 from dde_session.engine import Engine
 from dde_session.transaction import Session
@@ -73,7 +74,7 @@ def storage_fixture(scenario):
             assert ("/boot" in points) == points["/"].encrypted == (scenario == "auto-crypt")
             assert len(service.created_partitioning) == 1
     else:
-        with manual_fixture() as (planner, catalog, _, root, events):
+        with filesystem_drivers(), manual_fixture() as (planner, catalog, _, root, events):
             yield planner, catalog
             assert events.count("apply") == 1 + (scenario == "stale-preview")
             assert root.format.mountpoint == "/"

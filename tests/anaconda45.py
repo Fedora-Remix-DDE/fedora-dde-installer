@@ -23,6 +23,7 @@ from pyanaconda.modules.common.structures.storage import DeviceActionData
 from pyanaconda.modules.common.structures.validation import ValidationReport
 from dde_session import guard, storage, engine, product
 from dde_session.transaction import Session
+from kernel_fixture import filesystem_drivers
 
 
 class Disk(StorageDevice):
@@ -165,6 +166,10 @@ def settings_services(locales):
 
 
 class Official(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(filesystem_drivers())
+
     def test_task_polling_and_finish(self):
         task = Mock()
         type(task).IsRunning = PropertyMock(side_effect=[True, True, False, False])

@@ -33,6 +33,7 @@ from pyanaconda.modules.storage.disk_selection.selection_interface import DiskSe
 from pyanaconda.modules.storage.platform import platform, X86, X86EFI
 from pyanaconda.modules.storage.storage_interface import StorageInterface
 from compare_reference import configure_fedora
+from kernel_fixture import filesystem_drivers
 from dde_session import guard, storage
 
 configure_fedora()
@@ -65,6 +66,7 @@ def simulation(efi=True, label=None, *, capacity=32 * 1024**3, serial=None):
     """A blank or partitioned sparse disk of the requested byte capacity."""
     with ExitStack() as stack:
         use = stack.enter_context
+        use(filesystem_drivers())
         for cls, method in [(InstallerStorage, "do_it"), (InstallerStorage, "reset"), (DeviceTree, "populate")]:
             use(patch.object(cls, method, side_effect=AssertionError("unexpected hardware access")))
         for cls in (official.NVMEModule, official.ISCSIModule, official.FCOEModule, official.ZFCPModule):
