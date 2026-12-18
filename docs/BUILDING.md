@@ -31,15 +31,26 @@ DESTDIR="$PWD/stage" cmake --install build
 - `window-zh`、`window-en-scaled`、`window-en-2x` 运行 DTK 主窗口。覆盖 100%、150% 和 200% 缩放，含提问时的最小高度、编辑弹窗、重装目标、长文本和关闭事件。
 - `ui-session` 在两个普通用户进程间运行真实 Qt 向导、`SessionClient`、Python `serve` 和 `Session`。手动分区用 F45 模块和内存设备。另从界面选择 Btrfs 根内引导和加密根独立引导，调用进程内的 F45 Storage 服务。覆盖明确回答是或否、扫描失败、复核后模型变化、安装中重开窗口，以及任务未能启动。每条路径核对授权、启动与恢复次数和退出码。
 - `simulation` 在可控模型中检查一次性确认、重扫、断线、失败，以及以字节比较的容量上下界。
-- `anaconda45` 加载私有包与官方 RPM，构造内存设备、真实 Anaconda 请求和信号替身。设备扫描与写盘使用夹具，`do_it` 仅记录调用。另测临时 Unix 套接字、EFI 复制参数、保留 BLS、用户数据、错误传播和目标清理。
+- `anaconda45` 加载私有包与官方 RPM，构造内存设备、真实 Anaconda 请求和信号替身。设备扫描与写盘使用夹具，`do_it` 仅记录调用。另测临时 Unix 套接字、EFI 复制参数、保留 BLS、用户数据、错误传播、目标清理、账户 chroot 命令、默认图形目标、预览事务回滚、启动错误记录和 GLib 回调异常隔离。
 - `boot-reference` 在不同 Python 进程中分别加载原版与私有包，逐项比较 18 个 stage2 结果。`ctest --test-dir build -V` 可查看模拟动作和阶段顺序。
 - 构建容器不一定有宿主内核的模块目录。仅在测试中为 Blivet 提供 Fedora 客体的文件系统驱动列表，并模拟 Btrfs 内核模块存在。用户空间插件、工具和安装器操作校验仍须通过。实际内核挂载、格式化和冷启动由 ISO 虚拟机验收。
 - `storage-reference` 分别加载 F45 原版与私有包的 Fedora profile。用临时稀疏文件模拟磁盘，不提交分区表。64 组自动方案保留拓扑、加密、挂载、引导目标、动作顺序和拒绝原因，忽略容量定制和随机标识。另测高级分区、已有分区、缩容和双盘。对每组通过的主场景，比较复核内容和写盘前由 Storage 重新读取的内容。
-- `queue-reference` 构建并运行官方 Live 安装队列，在实际任务入口记录次序，分别向每个入口注入中断。比较有无订阅模块的两组结果，仅允许增加卸载 Remix 安装器的步骤。测试不会调用实际部署命令。
+- `queue-reference` 构建并运行官方 Live 安装队列，在实际任务入口记录次序，分别向每个入口注入中断。比较有无订阅模块的两组结果，仅允许增加图形默认目标校验和卸载 Remix 安装器两个收尾步骤。测试不会调用实际部署命令。
 
 构建时也需要 Blivet 存储插件、文件系统工具和匹配的 `profile.d/fedora.conf`。详见 `packaging/fedora-dde-installer.spec`。离线使用解包的 Anaconda 时，保留 `anaconda.conf` 和 `profile.d` 的相对位置。
 
 安装包内容仅有桌面程序、启动脚本、图标、桌面项、polkit 策略和 `/usr/libexec/fedora-dde-installer` 下的私有模块。不得将测试替身、临时设备或环境变量开关加入生产入口。
+
+## Fedora 45 本地测试容器
+
+工作区已持久化一个测试容器镜像 `localhost/fedora-dde-test:45` 和容器 `dde-test`（挂载本仓库为只读 `/src`），内含 `anaconda-core-45.30-1.fc45`、Qt 6 / DTK 6 开发依赖、Python 运行库和 RPM 构建工具。若容器已停止，可先执行 `podman start dde-test`，再在容器内复制 `/src` 到 `/tmp/src` 进行构建和 CTest；不在仓库中保留构建产物。
+
+```sh
+podman exec dde-test sh -lc 'rm -rf /tmp/src /tmp/build && cp -a /src /tmp/src && \
+  cmake -S /tmp/src -B /tmp/build -GNinja -DFEDORA_DDE_BUILD_GUI=ON -DBUILD_TESTING=ON \
+    -DANACONDA_SOURCE=/usr/lib64/python3.15/site-packages/pyanaconda && \
+  cmake --build /tmp/build --parallel 2 && ctest --test-dir /tmp/build --output-on-failure'
+```
 
 ## 单独复查界面
 
