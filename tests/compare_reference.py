@@ -49,7 +49,8 @@ def compare(target, overlay_path, source=""):
             assert ("SUBSCRIPTION.InstallWithTasks" in original) == bool(enabled)
             assert "Network configuration" in original
             expected = original.copy()
-            expected.insert(expected.index("Copy installation logs"), "Remove DDE Live packages")
+            index = expected.index("Copy installation logs")
+            expected[index:index] = ["Verify graphical default target", "Remove DDE Live packages"]
             assert actual == expected, (original, actual)
             print("queue", json.dumps(actual))
         return

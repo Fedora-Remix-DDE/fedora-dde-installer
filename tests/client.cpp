@@ -17,12 +17,14 @@ public:
     WizardController flow;
     int launches = 0, restarts = 0;
     bool launchResult = true, restartResult = true;
+    std::function<void()> onLaunch;
     SessionClient client;
     QSignalSpy finished;
 
     explicit Service(int replyMs = 3000, uid_t owner = getuid())
         : client(flow, {dir.path(), owner, 5, 12, replyMs, 5, 20},
-                 {[this] { ++launches; return launchResult; }, [this] { ++restarts; return restartResult; }}),
+                 {[this] { ++launches; if (onLaunch) onLaunch(); return launchResult; },
+                  [this] { ++restarts; return restartResult; }}),
           finished(&client, &SessionClient::finished)
     {
         if (!dir.isValid())
@@ -150,6 +152,23 @@ private slots:
             QVERIFY(!s.flow.notice().isEmpty());
             QVERIFY(s.flow.mayClose());
         }
+    }
+
+    void startupErrorIsReportedBeforeRetryTimeout()
+    {
+        Service s(3000);
+        s.onLaunch = [&s] {
+            QFile error(s.dir.filePath("startup-error"));
+            if (!error.open(QIODevice::WriteOnly) || error.write("dbus-launch failed\n") < 0)
+                qFatal("Cannot write simulated startup error");
+            error.close();
+            s.status("1");
+        };
+        s.client.start();
+        QTRY_COMPARE(s.flow.state(), State::Disconnected);
+        QVERIFY(s.flow.notice().contains("dbus-launch failed"));
+        QCOMPARE(s.launches, 1);
+        QVERIFY(s.flow.mayClose());
     }
 
     void unexpectedOwner()

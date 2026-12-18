@@ -47,6 +47,8 @@ private:
     void cleanup();
     void fail(const QString &reason = {});
     void finish(int code, const QString &warning = {});
+    bool recentStartupFailure() const;
+    QString startupFailure(const QString &fallback) const;
 
     WizardController &flow;
     const SessionEndpoint endpoint;
@@ -56,5 +58,6 @@ private:
     Stage stage = Stage::Idle;
     int attempts = 0, checks = 0;
     ExitRequest exit{};
+    qint64 launchedAt = 0;
     bool launched = false, acknowledged = false;
 };

@@ -43,8 +43,12 @@ class Engine:
         layout = data["layout"]
         if flag(layout, "encrypt") or any(flag(r, "encrypt") for r in layout.get("rows", [])):
             check_password("", layout["passphrase"], "luks", warnings)
-        current = self.settings.configure(data["settings"], not self.planner.boot.DetectWindows(), warnings)
+        # Validate settings without touching Anaconda's modules. Plan storage
+        # first, then apply settings atomically; a failed preview leaves neither
+        # partial system settings nor a changed configuration behind.
+        prepared = self.settings.prepare(data["settings"], not self.planner.boot.DetectWindows(), warnings)
         model, keep = self.planner.plan(catalog, layout, warnings)
+        current = self.settings.apply(prepared)
         return dict(model=model, preserved=keep, settings=current, warnings=warnings,
                     source=catalog["source"], mode=layout["mode"])
 

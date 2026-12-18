@@ -70,12 +70,16 @@
          self._setup_bootable_devices(storage)
 --- a/modules/boss/installation.py
 +++ b/modules/boss/installation.py
-@@ -630,6 +630,14 @@
+@@ -630,6 +630,18 @@
          ])
          configuration_queue.append(post_scripts)
  
-+        from dde_session.product import remove_live_packages
-+        final_cleanup = TaskQueue("DDE Live", _("Removing Live components"), CATEGORY_FINALIZATION)
++        from dde_session.product import remove_live_packages, verify_graphical_default_target
++        final_cleanup = TaskQueue("DDE Live", _("Finalizing DDE Live components"), CATEGORY_FINALIZATION)
++        final_cleanup.append(Task(
++            "Verify graphical default target",
++            lambda: verify_graphical_default_target(conf.target.system_root)
++        ))
 +        final_cleanup.append(Task(
 +            "Remove DDE Live packages",
 +            lambda: remove_live_packages(conf.target.system_root)

@@ -1,4 +1,5 @@
 """Application of user choices via Anaconda's target configuration modules."""
+import logging
 import subprocess
 
 from pyanaconda.core.constants import SecretType
@@ -15,6 +16,8 @@ from pyanaconda.network import is_valid_hostname
 from .guard import digest
 from .scope import flag, require
 from .tasks import run_preparation_task
+
+log = logging.getLogger(__name__)
 
 
 def check_password(name, secret, kind, warnings):
@@ -64,7 +67,8 @@ class Settings:
                             interfaces=self.net.GetActivatedInterfaces())
         return self.options
 
-    def configure(self, data, auto_utc, warnings):
+    def prepare(self, data, auto_utc, warnings):
+        """Validate and encode choices without changing any Anaconda module."""
         users = []
         for row in data["users"]:
             name = row["name"]
@@ -80,42 +84,98 @@ class Settings:
             users.append(user)
         require(users, "A desktop account is required.")
         root = data.get("root", "")
+        crypted_root = None
         if root:
             check_password("root", root, "root", warnings)
-            self.users.SetCryptedRootPassword(crypt_password(root))
-        else:
-            self.users.ClearRootPassword()
-        self.users.IsRootAccountLocked = not root
-        self.users.Users = UserData.to_structure_list(users)
-        require(self.users.CheckAdminUserExists(), "Configure an administrator or unlock root.")
+            crypted_root = crypt_password(root)
+        require(any("wheel" in user.groups for user in users) or bool(root),
+                "Configure an administrator or unlock root.")
 
         host = data.get("hostname", "") or self.default_host
         if host:
             require(*is_valid_hostname(host, local=True))
-        self.net.Hostname = host
         zone = data["timezone"]
         require(zone in self.options["zones"], "Select an installed time zone.")
-        self.tz.Timezone = zone
-        self.tz.IsUTC = {"auto": auto_utc, "utc": True, "local": False}[data["rtc"]]
-        self.tz.NTPEnabled = flag(data, "ntp")
         sources = []
         for server in data.get("servers", []):
             require(*is_valid_hostname(server))
             source = TimeSourceData()
             source.hostname = server
             sources.append(source)
-        self.tz.TimeSources = TimeSourceData.to_structure_list(sources) if sources else self.default_sources
-
         require(data["language"] in self.options["locales"], "Selected locale is missing from Live.")
-        self.loc.Language = data["language"]
         layouts = data["layouts"]
         require(layouts and set(layouts) <= set(self.options["layouts"]), "Unknown keyboard layout.")
-        self.loc.XLayouts = layouts
-        self.loc.LayoutSwitchOptions = ["grp:alt_shift_toggle"] if len(layouts) > 1 else self.default_switch
-        self.loc.VirtualConsoleKeymap = ""
-        run_preparation_task(LOCALIZATION.get_proxy(self.loc.PopulateMissingKeyboardConfigurationWithTask()))
-        require(self.loc.VirtualConsoleKeymap, "No corresponding console keyboard map.")
+        return dict(users=UserData.to_structure_list(users), crypted_root=crypted_root,
+                    hostname=host, timezone=zone,
+                    is_utc={"auto": auto_utc, "utc": True, "local": False}[data["rtc"]],
+                    ntp=flag(data, "ntp"),
+                    sources=(TimeSourceData.to_structure_list(sources)
+                             if sources else list(self.default_sources)),
+                    language=data["language"], layouts=list(layouts),
+                    switch=(["grp:alt_shift_toggle"] if len(layouts) > 1 else list(self.default_switch)))
+
+    def _snapshot(self):
+        return dict(users=self.users.Users,
+                    root_password=self.users.RootPassword,
+                    root_crypted=self.users.IsRootPasswordCrypted,
+                    root_locked=self.users.IsRootAccountLocked,
+                    hostname=self.net.Hostname, timezone=self.tz.Timezone,
+                    is_utc=self.tz.IsUTC, ntp=self.tz.NTPEnabled,
+                    sources=self.tz.TimeSources,
+                    language=self.loc.Language, layouts=list(self.loc.XLayouts),
+                    switch=list(self.loc.LayoutSwitchOptions),
+                    console=self.loc.VirtualConsoleKeymap)
+
+    def _restore(self, snapshot):
+        self.users.Users = snapshot["users"]
+        if snapshot["root_password"]:
+            if not snapshot["root_crypted"]:
+                raise RuntimeError("Cannot restore an unencrypted Anaconda root password.")
+            self.users.SetCryptedRootPassword(snapshot["root_password"])
+        else:
+            self.users.ClearRootPassword()
+        self.users.IsRootAccountLocked = snapshot["root_locked"]
+        self.net.Hostname = snapshot["hostname"]
+        self.tz.Timezone = snapshot["timezone"]
+        self.tz.IsUTC = snapshot["is_utc"]
+        self.tz.NTPEnabled = snapshot["ntp"]
+        self.tz.TimeSources = snapshot["sources"]
+        self.loc.Language = snapshot["language"]
+        self.loc.XLayouts = list(snapshot["layouts"])
+        self.loc.LayoutSwitchOptions = list(snapshot["switch"])
+        self.loc.VirtualConsoleKeymap = snapshot["console"]
+
+    def apply(self, prepared):
+        """Apply a prepared plan atomically; restore the prior module state on failure."""
+        snapshot = self._snapshot()
+        try:
+            if prepared["crypted_root"]:
+                self.users.SetCryptedRootPassword(prepared["crypted_root"])
+            else:
+                self.users.ClearRootPassword()
+            self.users.IsRootAccountLocked = not prepared["crypted_root"]
+            self.users.Users = prepared["users"]
+            self.net.Hostname = prepared["hostname"]
+            self.tz.Timezone = prepared["timezone"]
+            self.tz.IsUTC = prepared["is_utc"]
+            self.tz.NTPEnabled = prepared["ntp"]
+            self.tz.TimeSources = prepared["sources"]
+            self.loc.Language = prepared["language"]
+            self.loc.XLayouts = list(prepared["layouts"])
+            self.loc.LayoutSwitchOptions = list(prepared["switch"])
+            self.loc.VirtualConsoleKeymap = ""
+            run_preparation_task(LOCALIZATION.get_proxy(self.loc.PopulateMissingKeyboardConfigurationWithTask()))
+            require(self.loc.VirtualConsoleKeymap, "No corresponding console keyboard map.")
+        except BaseException:
+            try:
+                self._restore(snapshot)
+            except Exception:
+                log.exception("Failed to restore Anaconda settings after preview failure")
+            raise
         return self.current()
+
+    def configure(self, data, auto_utc, warnings):
+        return self.apply(self.prepare(data, auto_utc, warnings))
 
     def current(self):
         users = UserData.from_structure_list(self.users.Users)

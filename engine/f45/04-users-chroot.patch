@@ -1,0 +1,61 @@
+--- a/core/users.py
++++ b/core/users.py
+@@ -296,12 +296,12 @@
+     if _getgrnam(group_name, root):
+         raise ValueError("Group %s already exists" % group_name)
+ 
+-    args = ["-R", root] if root != "/" else []
++    args = []
+     if gid is not None:
+         args.extend(["-g", str(gid)])
+ 
+     args.append(group_name)
+-    status = util.execWithRedirect("groupadd", args)
++    status = util.execWithRedirect("groupadd", args, root=root)
+ 
+     if status == 4:
+         raise ValueError("GID %s already exists" % gid)
+@@ -393,7 +393,7 @@
+     if check_user_exists(username, root):
+         raise ValueError("User %s already exists" % username)
+ 
+-    args = ["-R", root] if root != "/" else []
++    args = []
+ 
+     # Split the groups argument into a list of (username, gid or None) tuples
+     # the gid, if any, is a string since that makes things simpler
+@@ -460,7 +460,7 @@
+         args.extend(["-c", gecos])
+ 
+     args.append(username)
+-    status = util.execWithRedirect("useradd", args)
++    status = util.execWithRedirect("useradd", args, root=root)
+ 
+     if status == 4:
+         raise ValueError("UID %s already exists" % uid)
+@@ -508,7 +508,6 @@
+     :param str root: target system sysroot path
+     """
+ 
+-    rootargs = ["-R", root] if root != "/" else []
+     # Only set the password if it is a string, including the empty string.
+     # Otherwise leave it alone (defaults to locked for new users) and reset sp_lstchg
+     if password or password == "":
+@@ -521,7 +520,7 @@
+             password = "!" + password
+             log.info("user account %s locked", username)
+ 
+-        proc = util.startProgram(["chpasswd", "-e"] + rootargs, stdin=subprocess.PIPE)
++        proc = util.startProgram(["chpasswd", "-e"], stdin=subprocess.PIPE, root=root)
+         proc.communicate(("%s:%s\n" % (username, password)).encode("utf-8"))
+         if proc.returncode != 0:
+             # Lets check if the password hash is using MD5
+@@ -538,7 +537,7 @@
+     # Reset sp_lstchg to an empty string. On systems with no rtc, this
+     # field can be set to 0, which has a special meaning that the password
+     # must be reset on the next login.
+-    util.execWithRedirect("chage", rootargs + ["-d", "", username])
++    util.execWithRedirect("chage", ["-d", "", username], root=root)
+ 
+ 
+ def set_root_password(password, is_crypted=False, lock=False, root="/"):

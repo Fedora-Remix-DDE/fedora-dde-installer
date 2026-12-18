@@ -142,6 +142,35 @@ private slots:
         QCOMPARE(f.flow.storage().selected(), QStringList{"sda"});
     }
 
+    void correctablePreviewFailureKeepsDraftAndSecrets()
+    {
+        Fixture f;
+        f.flow.storage().select({"sda"});
+        f.flow.storage().setEncryption(true);
+        f.flow.storage().passphrase = f.flow.storage().confirmation = "storage-secret";
+        auto &profile = f.flow.profile();
+        profile.user = "fixture";
+        profile.password = profile.confirmation = "user-secret";
+        profile.root = profile.rootConfirmation = "root-secret";
+        f.flow.advance();
+        f.flow.advance();
+        QCOMPARE(f.sent.size(), 1);
+        auto error = f.initial;
+        error["error"] = "correctable";
+        f.flow.receive(snapshot(error));
+        QCOMPARE(f.flow.state(), State::Ready);
+        QCOMPARE(f.flow.page(), Page::Profile);
+        QCOMPARE(f.flow.storage().passphrase, QString("storage-secret"));
+        QCOMPARE(f.flow.profile().password, QString("user-secret"));
+        QCOMPARE(f.flow.profile().root, QString("root-secret"));
+        f.flow.advance();
+        QCOMPARE(f.sent.size(), 2);
+        QCOMPARE(f.sent.last()["layout"].toObject()["passphrase"].toString(), QString("storage-secret"));
+        auto settings = f.sent.last()["settings"].toObject();
+        QCOMPARE(settings["users"].toArray().first().toObject()["password"].toString(), QString("user-secret"));
+        QCOMPARE(settings["root"].toString(), QString("root-secret"));
+    }
+
     void refusedCommitOnlyAllowsBack()
     {
         Fixture f;

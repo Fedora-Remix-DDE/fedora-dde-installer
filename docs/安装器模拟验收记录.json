@@ -663,7 +663,7 @@
   },
   "queue_reference": {
     "scope": "两种订阅模块可用性。拦截本地及 D-Bus 任务入口，分别注入中断。实际任务体没有运行。",
-    "extra_step": "Remove DDE Live packages",
+    "extra_steps": ["Verify graphical default target", "Remove DDE Live packages"],
     "without_subscription": [
       "LOCALIZATION.PopulateMissingKeyboardConfigurationWithTask",
       "STORAGE.InstallWithTasks",
@@ -690,6 +690,7 @@
       "STORAGE.FixZIPLBootloaderWithTask",
       "Store kickstarts",
       "RUNTIME.RunScriptsWithTask",
+      "Verify graphical default target",
       "Remove DDE Live packages",
       "Copy installation logs",
       "Set file contexts"
@@ -721,6 +722,7 @@
       "STORAGE.FixZIPLBootloaderWithTask",
       "Store kickstarts",
       "RUNTIME.RunScriptsWithTask",
+      "Verify graphical default target",
       "Remove DDE Live packages",
       "Copy installation logs",
       "Set file contexts"

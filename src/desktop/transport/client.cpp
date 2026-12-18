@@ -1,7 +1,9 @@
 #include "client.h"
 #include "core/protocol.h"
 
+#include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <sys/socket.h>
 
 namespace {
@@ -9,6 +11,12 @@ QString cleanupWarning()
 {
     return trDde("Could not verify session cleanup. Check the logs before restarting.",
                  "无法核实安装会话是否已清理，请在重启前检查日志。");
+}
+
+bool recentFile(const QString &path, qint64 since)
+{
+    const QFileInfo info(path);
+    return info.exists() && info.lastModified().toMSecsSinceEpoch() + 2000 >= since;
 }
 }
 
@@ -54,15 +62,20 @@ void SessionClient::tryConnect()
     if (stage != Stage::Connecting)
         return;
     if (++attempts > endpoint.attempts)
-        return fail(trDde("Could not open the installation session. Check authorization and the Live environment.",
-                          "无法连接安装会话，请检查授权和 Live 环境。"));
+        return fail(startupFailure(trDde(
+            "Could not open the installation session. Check authorization and the Live environment.",
+            "无法连接安装会话，请检查授权和 Live 环境。")));
     if (socket.state() != QLocalSocket::UnconnectedState)
         return;
     if (attempts >= 2 && !launched) {
         launched = true;
+        launchedAt = QDateTime::currentMSecsSinceEpoch();
         if (!actions.launch())
             return fail(trDde("Could not start the installation service.", "无法启动安装服务。"));
     }
+    if (recentStartupFailure())
+        return fail(startupFailure(trDde("Anaconda failed to start. Check the session logs.",
+                                         "Anaconda 启动失败，请检查会话日志。")));
     socket.connectToServer(endpoint.directory + "/session.sock");
 }
 
@@ -165,6 +178,26 @@ void SessionClient::cleanup()
     if (exit.code == 0 && exit.restart && !actions.restart())
         return finish(0, trDde("Restart from the desktop.", "请从桌面手动重启。"));
     finish(exit.code);
+}
+
+bool SessionClient::recentStartupFailure() const
+{
+    return launched && recentFile(endpoint.directory + "/exit-status", launchedAt)
+           && recentFile(endpoint.directory + "/startup-error", launchedAt);
+}
+
+QString SessionClient::startupFailure(const QString &fallback) const
+{
+    const QString path = endpoint.directory + "/startup-error";
+    if (!launched || !recentFile(path, launchedAt))
+        return fallback;
+    QFile error(path);
+    if (!error.open(QIODevice::ReadOnly))
+        return fallback;
+    const QString details = QString::fromUtf8(error.read(8192)).trimmed();
+    if (details.isEmpty())
+        return fallback;
+    return fallback + "\n\n" + details.left(2000);
 }
 
 void SessionClient::fail(const QString &reason)

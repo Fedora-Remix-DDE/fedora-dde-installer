@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.4.0
-Release:        0.1%{?dist}
+Release:        0.2%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later AND GPL-2.0-or-later
 URL:            https://github.com/Fedora-Remix-DDE/fedora-dde-installer
@@ -126,6 +126,16 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/polkit-1/actions/org.fedoradde.installer.policy
 
 %changelog
+* Fri Dec 18 2026 Fedora Remix DDE contributors - 0.4.0-0.2
+- Preserve PKEXEC_UID, XDG_RUNTIME_DIR and the Live user's session bus so
+  Anaconda reaches the installer session instead of failing in dbus-launch.
+- Run groupadd, useradd, chpasswd and chage inside the target chroot so
+  shadow-utils 4.20 applies the target SELinux labels on Fedora 45.
+- Wait only for storage and payload startup threads; skip the DHCP wait for
+  the local Live payload and expose early startup failures to the client.
+- Make preview settings transactional and roll back Anaconda module state on
+  failure; verify graphical.target before finishing the installation.
+
 * Wed Dec 16 2026 Fedora Remix DDE contributors - 0.4.0-0.1
 - Use one versioned Fedora 45 Anaconda Live runtime and an unprivileged Qt client.
 - Require 600 MiB for EFI system partitions and 2560 MiB for a separate /boot.

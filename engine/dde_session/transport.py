@@ -1,5 +1,6 @@
 """Single local desktop client. Commands are serialized on the Anaconda UI thread."""
 import json
+import logging
 import os
 import select
 import socket
@@ -11,6 +12,7 @@ from gi.repository import GLib
 from .guard import RECEIPT, RUNTIME
 
 LIMIT = 256 * 1024
+log = logging.getLogger(__name__)
 
 
 def reply(stream, message):
@@ -48,9 +50,22 @@ def serve(session, uid, directory=RUNTIME):
         os.chown(path, uid, -1)
         listener.listen(1)
         try:
+            # engine/session distinguishes a session that opened from an
+            # Anaconda process that failed before reaching the interface.
+            (directory / "session-ready").write_text("ready\n")
+        except OSError:
+            pass
+        try:
             while not session.closed:
                 while context.pending():
-                    context.iteration(False)
+                    try:
+                        context.iteration(False)
+                    except Exception:
+                        log.exception("Anaconda D-Bus callback failed")
+                        if session.running:
+                            session.contact_error = ("Anaconda signal handling failed. "
+                                                     "Waiting for the installation task.")
+                            session.changed = True
                 now = time.monotonic()
                 if not session.running:
                     next_check = 0

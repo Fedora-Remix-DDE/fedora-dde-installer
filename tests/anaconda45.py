@@ -123,12 +123,16 @@ def settings_fixture():
     from dde_session import settings
     from pyanaconda.modules.common.structures.policy import PasswordPolicy
     config = settings.Settings.__new__(settings.Settings)
-    config.users = Obj(ClearRootPassword=Mock(), CheckAdminUserExists=lambda: True, RootPassword="")
-    config.net = Obj(GetActivatedInterfaces=lambda: ["fixture-nic"])
-    config.tz = Obj()
+    config.users = Obj(ClearRootPassword=Mock(), CheckAdminUserExists=lambda: True,
+                       RootPassword="", IsRootPasswordCrypted=False, IsRootAccountLocked=True,
+                       Users=[], SetCryptedRootPassword=Mock())
+    config.net = Obj(GetActivatedInterfaces=lambda: ["fixture-nic"], Hostname="live")
+    config.tz = Obj(Timezone="Asia/Shanghai", IsUTC=False, NTPEnabled=False, TimeSources=[])
     config.default_sources = config.default_switch = []
     config.options = dict(zones=["Asia/Shanghai"], layouts=["us", "de"], locales=["zh_CN.UTF-8"])
-    config.loc = Obj(PopulateMissingKeyboardConfigurationWithTask=lambda: "/populate")
+    config.loc = Obj(PopulateMissingKeyboardConfigurationWithTask=lambda: "/populate",
+                     Language="zh_CN.UTF-8", XLayouts=["us"], LayoutSwitchOptions=[],
+                     VirtualConsoleKeymap="us")
     task = Obj(Start=lambda: setattr(config.loc, "VirtualConsoleKeymap", "us"),
                IsRunning=False, Finish=Mock())
     with patch.object(settings.LOCALIZATION, "get_proxy", return_value=task), \
@@ -197,6 +201,7 @@ class Official(unittest.TestCase):
         task = Mock(IsRunning=True)
         adapter = engine.Engine.__new__(engine.Engine)
         adapter.planner = Mock()
+        adapter.planner.plan.return_value = ({}, [])
         adapter.source = lambda: {}
         adapter.scan = lambda rescan: dict(source={})
         session = Session(adapter)
@@ -211,14 +216,132 @@ class Official(unittest.TestCase):
                                                                        layout={}, settings=data))
         self.assertEqual(result["state"], "failed")
         self.assertIsNone(result["token"])
-        adapter.planner.plan.assert_not_called()
+        adapter.planner.plan.assert_called_once()
         task.Finish.assert_not_called()
         with self.assertRaises(ValueError):
             session.request(dict(op="rescan"))
 
     def test_desktop_interface(self):
+        from types import SimpleNamespace
         from pyanaconda import display
-        self.assertEqual(display.DesktopInterface(None, None).tty_num, 1)
+
+        interface = display.DesktopInterface(None, None)
+        self.assertEqual(interface.tty_num, 1)
+        with patch.object(display, "_record_error") as record:
+            interface.showError("bad")
+            record.assert_called_once_with("bad")
+            interface.showDetailedError("bad", "details")
+            record.assert_called_with("bad", "details")
+
+        with patch.object(display, "thread_manager") as threads, \
+                patch("pyanaconda.payload.manager.payloadMgr") as payload:
+            payload.report.is_valid.return_value = True
+            interface.setup(None)
+            waited = [c.args[0] for c in threads.wait.call_args_list]
+            self.assertEqual(waited, ["AnaStorageThread", "AnaPayloadRestartThread", "AnaPayloadThread"])
+            self.assertNotIn("AnaWaitForConnectingNMThread", waited)
+
+        options = SimpleNamespace(liveinst=True, noninteractive=False, display_mode="graphical")
+        anaconda = SimpleNamespace(display_mode=None, interactive_mode=True, log_display_mode=Mock(),
+                                   payload=object())
+        target = SimpleNamespace(is_image=False, is_directory=False)
+        with patch.dict("os.environ", {"DDE_SESSION_UID": "1000"}, clear=False), \
+                patch.object(display, "conf", SimpleNamespace(target=target)), \
+                patch.object(display.startup_utils, "check_memory"):
+            display.setup_display(anaconda, options)
+            self.assertEqual(anaconda.interactive_mode, True)
+            self.assertIsInstance(anaconda._intf, display.DesktopInterface)
+            options.noninteractive = True
+            with patch.object(display, "_record_error") as record:
+                with self.assertRaisesRegex(RuntimeError, "interactive"):
+                    display.setup_display(anaconda, options)
+                record.assert_called_once_with("Expected an interactive Anaconda Live session")
+
+    def test_account_commands_run_inside_target(self):
+        from pyanaconda.core import users as account
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "etc").mkdir()
+            (root / "etc/passwd").write_text("")
+            (root / "etc/group").write_text("")
+            calls = []
+
+            def redirect(command, args, **kwargs):
+                calls.append((command, list(args), kwargs.get("root")))
+                return 0
+
+            proc = Mock(returncode=0)
+            proc.communicate = Mock(return_value=(b"", b""))
+            with patch.object(account.util, "execWithRedirect", side_effect=redirect), \
+                    patch.object(account.util, "startProgram", return_value=proc) as start, \
+                    patch.object(account.util, "restorecon"):
+                account.create_group("fixturegroup", root=tmp)
+                account.create_user("fixtureuser", password="$6$fixture", is_crypted=True, root=tmp)
+            self.assertIn(("groupadd", ["fixturegroup"], tmp), calls)
+            self.assertTrue(any(command == "useradd" and root == tmp and "-R" not in args
+                                for command, args, root in calls))
+            self.assertTrue(any(command == "chage" and args == ["-d", "", "fixtureuser"] and root == tmp
+                                for command, args, root in calls))
+            self.assertTrue(all(root == tmp and "-R" not in args for _, args, root in calls))
+            start.assert_called_once()
+            self.assertEqual(start.call_args.args[0], ["chpasswd", "-e"])
+            self.assertEqual(start.call_args.kwargs["root"], tmp)
+
+    def test_preview_storage_failure_leaves_settings_untouched(self):
+        adapter = engine.Engine.__new__(engine.Engine)
+        adapter.source = lambda: {"source": "x"}
+        adapter.planner = Mock()
+        adapter.planner.boot.DetectWindows.return_value = False
+        adapter.planner.plan.side_effect = ValueError("storage plan failed")
+        adapter.settings = Mock()
+        adapter.settings.prepare.return_value = {"plan": 1}
+        data = dict(layout=dict(mode="free", encrypt=False, rows=[]),
+                    settings={"users": []})
+        with self.assertRaisesRegex(ValueError, "storage plan failed"):
+            adapter.preview({"source": {"source": "x"}}, data)
+        adapter.settings.prepare.assert_called_once()
+        adapter.settings.apply.assert_not_called()
+
+    def test_settings_apply_rolls_back_on_failure(self):
+        from dde_session import settings
+        with settings_services(["zh_CN.UTF-8", "en_US.UTF-8"]) as config:
+            config.choices()
+            first = dict(users=[dict(name="alice", admin=True, password="Fixture.xe0921!Quick")],
+                         root="Fixture.xe0921!Quick", language="zh_CN.UTF-8", timezone="Asia/Shanghai",
+                         layouts=["us"], rtc="utc", servers=["time.example.org"], ntp=True, hostname="first")
+            original = config.configure(first, False, [])
+            fingerprint = config.fingerprint()
+            second = dict(first, users=[dict(name="bob", admin=True, password="Fixture.xe0921!Other")],
+                          root="", language="en_US.UTF-8", layouts=["us", "de"], ntp=False,
+                          servers=[], hostname="second")
+            with patch.object(settings, "run_preparation_task", side_effect=RuntimeError("keyboard failed")):
+                with self.assertRaisesRegex(RuntimeError, "keyboard failed"):
+                    config.configure(second, True, [])
+            self.assertEqual(config.current(), original)
+            self.assertEqual(config.fingerprint(), fingerprint)
+
+    def test_graphical_default_target_verification(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "usr/lib/systemd/system").mkdir(parents=True)
+            (root / "etc/systemd/system").mkdir(parents=True)
+            (root / "usr/lib/systemd/system/graphical.target").write_text("[Unit]\n")
+            link = root / "etc/systemd/system/default.target"
+            link.symlink_to("/usr/lib/systemd/system/graphical.target")
+            product.verify_graphical_default_target(tmp)
+            link.unlink()
+            link.symlink_to("/usr/lib/systemd/system/multi-user.target")
+            with self.assertRaisesRegex(RuntimeError, "multi-user"):
+                product.verify_graphical_default_target(tmp)
+            link.unlink()
+            link.write_text("not a symlink\n")
+            with self.assertRaisesRegex(RuntimeError, "symlink"):
+                product.verify_graphical_default_target(tmp)
+            link.unlink()
+            (root / "usr/lib/systemd/system/graphical.target").unlink()
+            link.symlink_to("../../../usr/lib/systemd/system/graphical.target")
+            with self.assertRaisesRegex(RuntimeError, "missing"):
+                product.verify_graphical_default_target(tmp)
 
     def test_real_blivet_stage2(self):
         for cls, label in [(EFIGRUB, "gpt"), (GRUB2, "gpt"), (GRUB2, "msdos")]:
@@ -439,6 +562,42 @@ class Official(unittest.TestCase):
                     utils.create_bls_entries(tmp, None, ["fixture"])
                 self.assertEqual(call.call_args.args[0], "kernel-install")
                 self.assertEqual(entry.read_text(), "title Other\ninitrd one\ninitrd two\n")
+
+    def test_transport_survives_glib_callback_error(self):
+        import os
+        import threading
+        import time
+        from dde_session import transport
+        from dde_session.transaction import Session
+
+        class Context:
+            def __init__(self):
+                self.calls = 0
+
+            def pending(self):
+                return self.calls == 0
+
+            def iteration(self, blocking):
+                self.calls += 1
+                raise RuntimeError("fixture D-Bus callback failed")
+
+        context = Context()
+        session = Session(Mock())
+        results = []
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            with patch.object(transport, "GLib", Obj(
+                    MainContext=Obj(default=lambda: context))):
+                thread = threading.Thread(target=lambda: results.append(
+                    transport.serve(session, os.getuid(), directory)), daemon=True)
+                thread.start()
+                time.sleep(.15)
+                session.closed = True
+                thread.join(2)
+            self.assertFalse(thread.is_alive())
+            self.assertEqual(results, [2])
+            self.assertTrue((directory / "session-ready").is_file())
+            self.assertFalse((directory / "session.sock").exists())
 
     def test_local_socket_disconnect_and_reconnect(self):
         import os

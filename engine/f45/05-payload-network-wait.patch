@@ -1,0 +1,18 @@
+--- a/payload/manager.py
++++ b/payload/manager.py
+@@ -152,10 +152,11 @@
+         thread_manager.wait(THREAD_STORAGE_WATCHER)
+         thread_manager.wait(THREAD_EXECUTE_STORAGE)
+ 
+-        # Wait for network
+-        # FIXME: condition for cases where we don't want network
+-        # (set and use payload.needs_network ?)
+-        thread_manager.wait(THREAD_WAIT_FOR_CONNECTING_NM)
++        # Wait for network only when this payload requires it. A local
++        # Live OS image does not need DHCP, and waiting here delays the
++        # DDE installer by up to the NetworkManager connection timeout.
++        if payload.needs_network:
++            thread_manager.wait(THREAD_WAIT_FOR_CONNECTING_NM)
+ 
+         # Wait for subscription
+         thread_manager.wait(THREAD_SUBSCRIPTION)

@@ -26,18 +26,39 @@ def main():
     lock = os.open(path / "liveinst.lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     os.set_inheritable(lock, True)
-    for name in ("confirmed", "session.sock", "exit-status", "exit.tmp"):
+    for name in ("confirmed", "session.sock", "exit-status", "exit.tmp", "startup-error", "session-ready"):
         (runtime / name).unlink(missing_ok=True)
 
     # Anaconda generates target files and starts private dbus-daemon children.
+    # Keep the pkexec identity and the live user's session bus available:
+    # pyanaconda.screensaver uses PKEXEC_UID and org.freedesktop.ScreenSaver
+    # during live_startup(), before the DDE interface or session socket starts.
     os.umask(0o022)
     env = dict(PATH="/usr/sbin:/usr/bin", HOME="/root", USER="root", LANG="C.UTF-8",
                PYTHONNOUSERSITE="1", PYTHONSAFEPATH="1", PYTHONPATH=PREFIX,
-               DDE_SESSION_UID=str(uid))
+               DDE_SESSION_UID=str(uid), PKEXEC_UID=str(uid),
+               XDG_RUNTIME_DIR=f"/run/user/{uid}",
+               DBUS_SESSION_BUS_ADDRESS=f"unix:path=/run/user/{uid}/bus")
     result = subprocess.run(["/usr/bin/python3", "-P", "/usr/bin/anaconda", "--liveinst",
                              "--graphical", "--profile", "fedora"], env=env, pass_fds=(lock,))
     # The UI must not reboot until the runtime and the private bus have exited.
     (runtime / "session.sock").unlink(missing_ok=True)
+    ready = runtime / "session-ready"
+    startup_error = runtime / "startup-error"
+    if result.returncode and not startup_error.is_file() and not ready.is_file():
+        try:
+            startup_error.write_text(
+                f"Anaconda exited with status {result.returncode} before opening the installer session. "
+                "Check /tmp/anaconda.log and /tmp/storage.log.\n"
+            )
+        except OSError:
+            pass
+    if result.returncode and startup_error.is_file():
+        try:
+            sys.stderr.write("fedora-dde-installer: " + startup_error.read_text(errors="replace")[-4000:])
+        except OSError:
+            pass
+    ready.unlink(missing_ok=True)
     (runtime / "exit.tmp").write_text(str(result.returncode))
     (runtime / "exit.tmp").replace(runtime / "exit-status")
     raise SystemExit(result.returncode)
