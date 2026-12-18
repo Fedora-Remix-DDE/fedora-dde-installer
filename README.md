@@ -4,7 +4,7 @@ Fedora Remix DDE 是社区维护的 Fedora Remix，包含修改过的 Fedora 软
 
 ## 0.4.0-0.2 开发版
 
-面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装向导。当前 `0.4.0-0.2` 已在 Fedora 45 容器内通过完整 12 组 CTest 和 `rpmbuild -ba` `%check`（12/12）；包含启动环境、账户 chroot、预览事务、默认图形目标和启动错误反馈修复。完整 ISO 安装、磁盘独立启动、DDM 登录和内核升级仍待验证。请勿把本开发版用于存有重要数据的设备。
+面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装向导。当前 `0.4.0-0.2` 已在 Fedora 45 容器内通过完整 12 组 CTest 和 `rpmbuild -ba` `%check`（12/12）；包含启动环境、账户 chroot、预览事务、默认图形目标和启动错误反馈修复。完整 ISO 安装、九个分区/加密场景的磁盘独立启动和 DDM 登录已在 ISO-Build #51（run `50259778818`）全部通过；内核升级仍待单独验证。请勿把本开发版用于存有重要数据的设备。
 
 1. Live 桌面用户启动 `fedora-dde-installer-launch`。界面保留在当前桌面会话中。受控入口经 polkit 启动一次带 `fedora` profile 的 Anaconda Live 会话。
 2. 按需解锁已有 LUKS 或连接 iSCSI。仅有一个可用盘且 Anaconda 已选中时，首次扫描沿用该选择。重新扫描需手动选盘。核对安装盘和引导盘，默认仅使用空闲区。整盘会清除所有选中盘，另有回收空间、保留独立家目录重装、指定现有设备及高级卷编辑。
