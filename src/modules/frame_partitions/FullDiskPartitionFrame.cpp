@@ -103,7 +103,7 @@ void FullDiskPartitionFrame::updateTs()
     m_sizeEditDialog->updateTs();
     m_tipLabel->setText(m_tipLabel->text());
     m_otherPartitionDialog->updateTs();
-    m_fileSystemLabel->setText(QCoreApplication::translate("EditPartitionDialog", "File system"));
+    m_fileSystemLabel->setText(QCoreApplication::translate("QObject", "File system"));
     updateFullDiskModeTip();
     m_modeTip_1->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     m_modeTip_1->adjustSize();

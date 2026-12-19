@@ -710,7 +710,7 @@ void MultipleDiskPartitionFrame::updateTs()
         m_btnExtand->setText(CommonFunc::wrapWords(tr("Enable Volume Extension"), m_btnExtand->width() - m_btnExtand->iconSize().width() - spacinValue, m_btnExtand->fontMetrics()));
         m_btnKeepData->setText(CommonFunc::wrapWords(tr("keep user data"), m_btnKeepData->width() - m_btnKeepData->iconSize().width() - spacinValue, m_btnKeepData->fontMetrics()));
 
-        m_fileSystemLabel->setText(QCoreApplication::translate("EditPartitionDialog", "File system"));
+        m_fileSystemLabel->setText(QCoreApplication::translate("QObject", "File system"));
         updateFullDiskModeTip();
         m_modeTip_1->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
         m_modeTip_1->adjustSize();
