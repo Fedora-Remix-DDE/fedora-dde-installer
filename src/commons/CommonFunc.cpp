@@ -732,6 +732,26 @@ QString CommonFunc::getVersion()
     return QStringLiteral("development");
 }
 
+QStringList CommonFunc::fullDiskFilesystems()
+{
+    return {QStringLiteral("xfs"), QStringLiteral("ext4"), QStringLiteral("btrfs")};
+}
+
+QString CommonFunc::fullDiskFilesystem()
+{
+    QString value = getSettingsString("DI_FULL_DISK_FILESYSTEM").trimmed().toLower();
+    if (!fullDiskFilesystems().contains(value))
+        value = QStringLiteral("xfs");
+    return value;
+}
+
+void CommonFunc::setFullDiskFilesystem(const QString &filesystem)
+{
+    const QString value = filesystem.trimmed().toLower();
+    if (fullDiskFilesystems().contains(value))
+        setSettingsValue("DI_FULL_DISK_FILESYSTEM", value);
+}
+
 OSType CommonFunc::getCurrentOs()
 {
     return OSType::Community;

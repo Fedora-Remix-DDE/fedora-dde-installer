@@ -121,7 +121,8 @@ private slots:
         QCOMPARE(layout["mode"].toString(), QString("erase"));
         QCOMPARE(layout["disks"].toArray(), Array{"sda"});
         QCOMPARE(layout["boot"].toString(), QString("sda"));
-        QCOMPARE(layout["scheme"].toString(), QString("BTRFS"));
+        QCOMPARE(layout["scheme"].toString(), QString("PLAIN"));
+        QCOMPARE(layout["fs"].toString(), QString("xfs"));
         QCOMPARE(layout["encrypt"].toBool(), false);
         QVERIFY(layout["rows"].toArray().isEmpty());
         const auto settings = request["settings"].toObject();
@@ -130,6 +131,30 @@ private slots:
         QCOMPARE(settings["language"].toString(), QString("en_US.UTF-8"));
         QCOMPARE(settings["layouts"].toArray(), Array{"us"});
         QCOMPARE(settings["timezone"].toString(), QString("Etc/UTC"));
+    }
+
+    void fullDiskFilesystemSelectionDoesNotUseFedoraDefault()
+    {
+        auto *bridge = InstallerBridge::instance();
+        bridge->controller().receive(snapshot(legacyReady("scan-2b")));
+        sent.clear();
+        CommonFunc::setFullDiskFilesystem("btrfs");
+        PartitionFullDiskManager::instance()->setPartitionMode(FullDiskMode);
+        PartitionFullDiskManager::instance()->resetDisk();
+        const auto devices = PartitionOperateManager::instance()->getCurrentDevice();
+        QVERIFY(!devices.isEmpty());
+        SDeviceInfo target = devices.first();
+        target.isCrypt = false;
+        QString error;
+        QVERIFY2(PartitionFullDiskManager::instance()->addSystemDisk(target, error), qPrintable(error));
+        QVERIFY2(PartitionSeniorManager::instance()->checkPartition(error), qPrintable(error));
+        bridge->requestPreview();
+        QCOMPARE(sent.size(), 1);
+        const auto layout = sent.takeFirst()["layout"].toObject();
+        QCOMPARE(layout["mode"].toString(), QString("erase"));
+        QCOMPARE(layout["scheme"].toString(), QString("BTRFS"));
+        QCOMPARE(layout["fs"].toString(), QString(""));
+        CommonFunc::setFullDiskFilesystem("xfs");
     }
 
     void advancedPreviewMapsDeleteCreateAndEncryption()

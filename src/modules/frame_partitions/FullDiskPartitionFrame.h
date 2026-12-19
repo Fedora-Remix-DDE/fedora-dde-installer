@@ -13,6 +13,7 @@
 #include <DDialog>
 #include <DSpinBox>
 #include <DTipLabel>
+#include <DComboBox>
 
 DWIDGET_USE_NAMESPACE
 
@@ -55,6 +56,7 @@ private:
     bool checkDiskNeedDecrypt(bool &decryptStatus);
 
     bool handleDecryptDisk(const QList<SPartitionInfo> &devList);
+    void updateFullDiskModeTip();
 private:
     QVBoxLayout *m_mainlayout = nullptr;
     DSuggestButton *m_nextBtn = Q_NULLPTR;
@@ -77,6 +79,8 @@ private:
     HelpLabel *m_helpLabel = Q_NULLPTR;
     OtherPartitionDialog *m_otherPartitionDialog = Q_NULLPTR;
     DLabel *m_installLabel;
+    DLabel *m_fileSystemLabel = Q_NULLPTR;
+    DComboBox *m_fileSystemCombo = Q_NULLPTR;
     HelpRadioButton *m_btnDefault =  Q_NULLPTR;
     DTipLabel *m_modeTip_1 = Q_NULLPTR;
     HelpRadioButton *m_btnEncrypt = Q_NULLPTR;

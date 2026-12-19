@@ -70,6 +70,7 @@ private:
     void updateDiskInfo(const SDeviceInfo &info, EDevType type);
     void updateTipInfo(const QString &text);
     bool checkSysDiskSpace(const SDeviceInfo &info);
+    void updateFullDiskModeTip();
     SDeviceInfo getItemDevInfo(int row);
     MultipleDiskItem *getItemInfo(int row);
 
@@ -81,6 +82,7 @@ private:
     QListView * m_sysDevView = Q_NULLPTR;
     QStandardItemModel *m_devInfoListModel = Q_NULLPTR;
     DComboBox *m_dataDevCombo = Q_NULLPTR;
+    DComboBox *m_fileSystemCombo = Q_NULLPTR;
     QButtonGroup *m_modeGroup = Q_NULLPTR;
 
     qint64 m_sysMinSize; //以Mib为单位
@@ -89,6 +91,7 @@ private:
     DLabel *m_tipLabel = Q_NULLPTR;
     DLabel *m_labelSys = Q_NULLPTR;
     DLabel *m_dataLabel = Q_NULLPTR;
+    DLabel *m_fileSystemLabel = Q_NULLPTR;
     DLabel *m_labelMode = Q_NULLPTR;
     HelpRadioButton *m_btnDefault = Q_NULLPTR;
     DTipLabel *m_modeTip_1 = Q_NULLPTR;

@@ -23,6 +23,7 @@
 #include <QButtonGroup>
 #include <QMouseEvent>
 #include <QApplication>
+#include <QCoreApplication>
 #include <QDebug>
 #include <DSysInfo>
 #include <DFrame>
@@ -102,7 +103,8 @@ void FullDiskPartitionFrame::updateTs()
     m_sizeEditDialog->updateTs();
     m_tipLabel->setText(m_tipLabel->text());
     m_otherPartitionDialog->updateTs();
-    m_modeTip_1->setText(tr("Creates boot partitions and a compressed Btrfs filesystem. Root and /home share the remaining space. Swap uses zram. All data on the selected disk will be erased."));
+    m_fileSystemLabel->setText(QCoreApplication::translate("EditPartitionDialog", "File system"));
+    updateFullDiskModeTip();
     m_modeTip_1->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     m_modeTip_1->adjustSize();
     m_modeTip_2->setText(::QObject::tr("System and personal files will be encrypted. The EFI System Partition and /boot remain unencrypted so the computer can start. Enter this passphrase each time you start the installed system."));
@@ -323,6 +325,27 @@ void FullDiskPartitionFrame::initContent()
     modeLayout->addWidget(m_btnEncrypt);
     modeLayout->addWidget(m_btnExtand);
     modeLayout->addWidget(m_btnKeepData, 0, Qt::AlignRight);
+
+    DFrame *fsFrame = new DFrame;
+    fsFrame->setLineWidth(0);
+    fsFrame->setMinimumHeight(60);
+    fsFrame->setBackgroundRole(DPalette::ItemBackground);
+    auto *fsLayout = new QHBoxLayout;
+    fsLayout->setContentsMargins(20, 0, 20, 0);
+    m_fileSystemLabel = new DLabel(this);
+    m_fileSystemCombo = new DComboBox(this);
+    m_fileSystemCombo->setObjectName("fullDiskFilesystem");
+    m_fileSystemCombo->setMinimumWidth(180);
+    m_fileSystemCombo->addItem("XFS", "xfs");
+    m_fileSystemCombo->addItem("ext4", "ext4");
+    m_fileSystemCombo->addItem("Btrfs", "btrfs");
+    m_fileSystemCombo->setCurrentIndex(
+            qMax(0, m_fileSystemCombo->findData(CommonFunc::fullDiskFilesystem())));
+    fsLayout->addWidget(m_fileSystemLabel);
+    fsLayout->addStretch();
+    fsLayout->addWidget(m_fileSystemCombo);
+    fsFrame->setLayout(fsLayout);
+
     m_modeTip_1 = new DTipLabel;
     m_modeTip_1->setAlignment(Qt::AlignLeft);
     m_modeTip_1->setMinimumHeight(40);
@@ -367,6 +390,7 @@ void FullDiskPartitionFrame::initContent()
     subContent->addWidget(sizeInfo);
     subContent->addWidget(m_installLabel);
     subContent->addWidget(modeFrame);
+    subContent->addWidget(fsFrame);
     subContent->addWidget(m_modeTip_1);
     subContent->addWidget(m_modeTip_2);
     subContent->addWidget(m_modeTip_3);
@@ -383,11 +407,35 @@ void FullDiskPartitionFrame::initContent()
 
 void FullDiskPartitionFrame::initConnection()
 {
+    connect(m_fileSystemCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (index < 0)
+            return;
+        CommonFunc::setFullDiskFilesystem(m_fileSystemCombo->currentData().toString());
+        updateFullDiskModeTip();
+    });
     connect(m_btnEncrypt, &QAbstractButton::toggled, this, [this](bool encrypted) {
         m_modeTip_1->setVisible(!encrypted);
         m_modeTip_2->setVisible(encrypted);
         EncryptionSecret::clear();
     });
+}
+
+void FullDiskPartitionFrame::updateFullDiskModeTip()
+{
+    if (!m_modeTip_1)
+        return;
+    const QString fs = CommonFunc::fullDiskFilesystem();
+    const bool zh = CommonFunc::getSettingsString("DI_LOCALE").startsWith("zh");
+    if (fs == "btrfs") {
+        m_modeTip_1->setText(zh
+            ? QStringLiteral("创建引导分区和压缩的 Btrfs 文件系统。根与 /home 共享剩余空间。Swap 使用 zram。所选磁盘上的全部数据将被清空。")
+            : QStringLiteral("Creates boot partitions and a compressed Btrfs filesystem. Root and /home share the remaining space. Swap uses zram. All data on the selected disk will be erased."));
+    } else {
+        const QString name = fs == "ext4" ? QStringLiteral("ext4") : QStringLiteral("XFS");
+        m_modeTip_1->setText(zh
+            ? QStringLiteral("创建引导分区和 %1 根文件系统。Swap 使用 zram。所选磁盘上的全部数据将被清空。").arg(name)
+            : QStringLiteral("Creates boot partitions and a %1 root filesystem. Swap uses zram. All data on the selected disk will be erased.").arg(name));
+    }
 }
 
 void FullDiskPartitionFrame::resetToDefaultSize()

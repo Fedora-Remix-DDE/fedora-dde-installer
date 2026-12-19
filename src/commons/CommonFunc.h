@@ -49,6 +49,9 @@ public:
     static QString getCurrentOsType();
     static QString getCurrentOsVersion();
     static QString getVersion();  // 获取安装器版本
+    static QStringList fullDiskFilesystems();
+    static QString fullDiskFilesystem();
+    static void setFullDiskFilesystem(const QString &filesystem);
     static OSType getCurrentOs();
     static QString isNameDeepin();
 

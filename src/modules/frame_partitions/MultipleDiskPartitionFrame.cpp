@@ -21,6 +21,7 @@
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QApplication>
+#include <QCoreApplication>
 #include <QScroller>
 #include <QScrollBar>
 #include <DIconButton>
@@ -159,6 +160,12 @@ void MultipleDiskPartitionFrame::initConnection()
 {
     connect(m_sysDevView->selectionModel(), &QItemSelectionModel::currentChanged,
             this, &MultipleDiskPartitionFrame::handleSystemDiskChange);
+    connect(m_fileSystemCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (index < 0)
+            return;
+        CommonFunc::setFullDiskFilesystem(m_fileSystemCombo->currentData().toString());
+        updateFullDiskModeTip();
+    });
 }
 
 bool MultipleDiskPartitionFrame::checkDiskIsOK()
@@ -562,12 +569,33 @@ void MultipleDiskPartitionFrame::initContent()
     m_modeTip_5->setWordWrap(true);
     m_modeTip_5->setVisible(false);
 
+    DFrame *fsFrame = new DFrame;
+    fsFrame->setLineWidth(0);
+    fsFrame->setMinimumHeight(60);
+    fsFrame->setBackgroundRole(DPalette::ItemBackground);
+    auto *fsLayout = new QHBoxLayout;
+    fsLayout->setContentsMargins(20, 0, 20, 0);
+    m_fileSystemLabel = new DLabel(this);
+    m_fileSystemCombo = new DComboBox(this);
+    m_fileSystemCombo->setObjectName("fullDiskFilesystem");
+    m_fileSystemCombo->setMinimumWidth(180);
+    m_fileSystemCombo->addItem("XFS", "xfs");
+    m_fileSystemCombo->addItem("ext4", "ext4");
+    m_fileSystemCombo->addItem("Btrfs", "btrfs");
+    m_fileSystemCombo->setCurrentIndex(
+            qMax(0, m_fileSystemCombo->findData(CommonFunc::fullDiskFilesystem())));
+    fsLayout->addWidget(m_fileSystemLabel);
+    fsLayout->addStretch();
+    fsLayout->addWidget(m_fileSystemCombo);
+    fsFrame->setLayout(fsLayout);
+
     auto *content = new QWidget;
     auto *subContent = new QVBoxLayout(content);
     subContent->setContentsMargins(24, 0, 24, 0);
     subContent->setSpacing(12);
     subContent->addWidget(m_labelSys);
     subContent->addWidget(m_sysDevView, 1);
+    subContent->addWidget(fsFrame);
     subContent->addWidget(dataFrame);
     subContent->addWidget(m_labelMode);
     subContent->addWidget(modeFrame);
@@ -649,6 +677,24 @@ SDeviceInfo MultipleDiskPartitionFrame::getItemDevInfo(int row)
     return item->data().value<SDeviceInfo>();
 }
 
+void MultipleDiskPartitionFrame::updateFullDiskModeTip()
+{
+    if (!m_modeTip_1)
+        return;
+    const QString fs = CommonFunc::fullDiskFilesystem();
+    const bool zh = CommonFunc::getSettingsString("DI_LOCALE").startsWith("zh");
+    if (fs == "btrfs") {
+        m_modeTip_1->setText(zh
+            ? QStringLiteral("在所选磁盘上创建引导分区和压缩的 Btrfs 文件系统。除非选择独立数据盘，否则根与 /home 共享空间。Swap 使用 zram。所选磁盘上的全部数据将被清空。")
+            : QStringLiteral("Creates boot partitions and a compressed Btrfs filesystem on the selected disk. Root and /home share space unless a separate data disk is selected. Swap uses zram. All data on the selected disk will be erased."));
+    } else {
+        const QString name = fs == "ext4" ? QStringLiteral("ext4") : QStringLiteral("XFS");
+        m_modeTip_1->setText(zh
+            ? QStringLiteral("在所选磁盘上创建引导分区和 %1 根文件系统。Swap 使用 zram。所选磁盘上的全部数据将被清空。").arg(name)
+            : QStringLiteral("Creates boot partitions and a %1 root filesystem on the selected disk. Swap uses zram. All data on the selected disk will be erased.").arg(name));
+    }
+}
+
 void MultipleDiskPartitionFrame::updateTs()
 {
         m_titleWidget->setTitleLabelProperty(::QObject::tr("Full Disk"), "");
@@ -664,7 +710,8 @@ void MultipleDiskPartitionFrame::updateTs()
         m_btnExtand->setText(CommonFunc::wrapWords(tr("Enable Volume Extension"), m_btnExtand->width() - m_btnExtand->iconSize().width() - spacinValue, m_btnExtand->fontMetrics()));
         m_btnKeepData->setText(CommonFunc::wrapWords(tr("keep user data"), m_btnKeepData->width() - m_btnKeepData->iconSize().width() - spacinValue, m_btnKeepData->fontMetrics()));
 
-        m_modeTip_1->setText(tr("Creates boot partitions and a compressed Btrfs filesystem on the selected disk. Root and /home share space unless a separate data disk is selected. Swap uses zram. All data on the selected disk will be erased."));
+        m_fileSystemLabel->setText(QCoreApplication::translate("EditPartitionDialog", "File system"));
+        updateFullDiskModeTip();
         m_modeTip_1->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
         m_modeTip_1->adjustSize();
         m_modeTip_2->setText(::QObject::tr("Encrypt the whole disk to prevent data theft."));        

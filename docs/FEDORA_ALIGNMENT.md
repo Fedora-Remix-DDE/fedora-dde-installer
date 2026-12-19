@@ -14,7 +14,7 @@
 
 ## 桌面端的职责
 
-- [桥接器](../src/desktop/bridge.cpp)把原版 DDE 页面状态转换为 `WizardController` 请求，并把 Anaconda 扫描结果填充到旧版设备/分区模型。全盘安装映射为 Anaconda 自动 `erase` 布局，自定义/高级分区映射为 `advanced` 删除、新建、挂载和加密行；实际校验、确认、写入和安装仍由 Anaconda 完成。
+- [桥接器](../src/desktop/bridge.cpp)把原版 DDE 页面状态转换为 `WizardController` 请求，并把 Anaconda 扫描结果填充到旧版设备/分区模型。全盘安装按全盘页的文件系统选择映射为 Anaconda 自动 `erase` 布局：XFS（默认）或 ext4 使用 `PLAIN` 加指定文件系统，Btrfs 使用 `BTRFS`；不依赖 Fedora profile 的默认方案。自定义/高级分区映射为 `advanced` 删除、新建、挂载和加密行；实际校验、确认、写入和安装仍由 Anaconda 完成。
 - [核心模型](../src/desktop/core/model.h)保存存储和系统设置草稿。[卷编辑](../src/desktop/core/volume.cpp)仅操作临时副本，接受后再替换原行。分区下限由扫描得到的容量表提供。设备可用性、分区策略和最终执行仍由 Anaconda 与会话的范围校验确定。
 - [控制器](../src/desktop/core/controller.cpp)持有唯一的待处理操作、提问和确认状态，提供预览、提交、返回、重扫和关闭请求。控制器和模型仅依赖 Qt Core。[协议](../src/desktop/core/protocol.h)把类型化请求与快照转换为会话使用的逐行 JSON。只有编解码文件访问 JSON。
 - [本地连接](../src/desktop/transport/client.cpp)检查套接字对端、收发边界、超时和清理回执。首帧、每个在途操作及关闭应答的等待上限约 10 分钟。无请求在途的正常安装没有这个超时。建立连接最多约 3 分钟，断开后等待退出码最多约 60 秒。

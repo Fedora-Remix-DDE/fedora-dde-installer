@@ -4,10 +4,10 @@ Fedora Remix DDE 是社区维护的 Fedora Remix，包含修改过的 Fedora 软
 
 ## 0.4.0-0.3 开发版
 
-面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装器，恢复了原版 DDE 安装器界面，并继续由 Fedora 45 Anaconda 负责实际存储规划、系统配置和安装执行。当前 `0.4.0-0.3` 已在 Fedora 45 容器内通过完整 CTest（`simulation`、`controller`、`client`、`legacy-ui`、`anaconda45`、`boot-reference`、`storage-reference`、`queue-reference`）和 `rpmbuild -ba` `%check`。原版界面代码取自 `f7394a1`，包含语言选择、全盘/多盘/自定义/高级分区页面、分区编辑与新建对话框、容量滑块、加密口令、账户、区域格式、安装确认、安装进度动画、失败日志和完成页；`src/desktop/bridge.cpp` 只负责把这些页面操作转换为现有 Anaconda 会话请求。ISO-Build #51（run `50259778818`）已验证 `0.4.0-0.2` 后端在九个分区/加密场景中的真实安装、独立磁盘启动和 DDM 登录；恢复原版 UI 后的新 ISO 验证见对应 ISO-Build 运行记录。内核升级仍待单独验证。请勿把本开发版用于存有重要数据的设备。
+面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装器，恢复了原版 DDE 安装器界面，并继续由 Fedora 45 Anaconda 负责实际存储规划、系统配置和安装执行。全盘安装页提供文件系统选择（XFS 默认，另有 ext4 和 Btrfs），桥接层按用户选择显式生成 Anaconda `PLAIN`/`BTRFS` 方案，不再依赖 Fedora profile 的默认文件系统。当前 `0.4.0-0.3` 已在 Fedora 45 容器内通过完整 CTest（`simulation`、`controller`、`client`、`legacy-ui`、`anaconda45`、`boot-reference`、`storage-reference`、`queue-reference`）和 `rpmbuild -ba` `%check`。原版界面代码取自 `f7394a1`，包含语言选择、全盘/多盘/自定义/高级分区页面、分区编辑与新建对话框、容量滑块、加密口令、账户、区域格式、安装确认、安装进度动画、失败日志和完成页；`src/desktop/bridge.cpp` 只负责把这些页面操作转换为现有 Anaconda 会话请求。ISO-Build #51（run `50259778818`）已验证 `0.4.0-0.2` 后端在九个分区/加密场景中的真实安装、独立磁盘启动和 DDM 登录；恢复原版 UI 后的新 ISO 验证见对应 ISO-Build 运行记录。内核升级仍待单独验证。请勿把本开发版用于存有重要数据的设备。
 
 1. Live 桌面用户启动 `fedora-dde-installer-launch`。界面保留在当前桌面会话中。受控入口经 polkit 启动一次带 `fedora` profile 的 Anaconda Live 会话。
-2. 在恢复的原版分区页面中选择全盘安装、自定义或高级分区，按需设置加密口令；分区方案由 Anaconda 验证。原有磁盘、ESP 和空闲区信息来自 Anaconda 设备树，桌面进程不直接写盘。
+2. 在恢复的原版分区页面中选择全盘安装（可选择 XFS/ext4/Btrfs，默认 XFS）、自定义或高级分区，按需设置加密口令；分区方案由 Anaconda 验证。原有磁盘、ESP 和空闲区信息来自 Anaconda 设备树，桌面进程不直接写盘。
 3. 设置账户、语言、键盘布局、主机名、时区和区域设置。安装器仍提供简体中文和英文界面，官方组件消息按运行时语言显示。
 4. 在“准备安装”页核对 Anaconda 返回的设备操作、保留对象、最终挂载、引导与账户设置；确认后由 Anaconda Boss 运行一次安装队列。保留文件系统仍可能改写其内容，安装期间中断可能留下部分写入。
 5. 安装结束后在完成页明确选择重新启动或返回 Live 桌面。状态不明时先查看 `/tmp/anaconda.log`、`/tmp/storage.log` 和 `/tmp/program.log`。

@@ -527,12 +527,32 @@ bool InstallerBridge::buildStorageLayout(QString &error)
                                                 "The selected disk is no longer available.");
             return false;
         }
+        const QString selectedFs = CommonFunc::fullDiskFilesystem();
+        QString scheme;
+        QString filesystem;
+        if (selectedFs == "btrfs") {
+            if (!catalog.schemes.contains("BTRFS")) {
+                error = QCoreApplication::translate(
+                        "InstallerBridge",
+                        "Btrfs is not available in this Live image. Choose XFS or ext4.");
+                return false;
+            }
+            scheme = QStringLiteral("BTRFS");
+        } else {
+            if (!catalog.schemes.contains("PLAIN") || !catalog.formats.contains(selectedFs)) {
+                error = QCoreApplication::translate(
+                        "InstallerBridge",
+                        "The selected file system is not available in this Live image.");
+                return false;
+            }
+            scheme = QStringLiteral("PLAIN");
+            filesystem = selectedFs;
+        }
         draft.clearChanges();
         draft.select({diskId});
         draft.setMethod(Method::Erase);
-        draft.setScheme(catalog.schemes.contains("BTRFS") ? QStringLiteral("BTRFS")
-                                                           : catalog.schemes.value(0));
-        draft.filesystem.clear();
+        draft.setScheme(scheme);
+        draft.filesystem = filesystem;
         draft.rootBoot = false;
         draft.hibernate = false;
         draft.keepOrder = false;
