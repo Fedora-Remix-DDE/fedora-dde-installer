@@ -225,6 +225,12 @@ const ExistingSystem *StorageDraft::reinstallTarget() const
     return result;
 }
 
+void StorageDraft::clearChanges()
+{
+    rows.clear();
+    discardUnusedKey();
+}
+
 int StorageDraft::replace(int index, StorageChange change)
 {
     if (index < -1 || index >= rows.size() || !actionsFor(mode).contains(change.action))

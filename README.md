@@ -2,15 +2,15 @@
 
 Fedora Remix DDE 是社区维护的 Fedora Remix，包含修改过的 Fedora 软件和第三方软件。可从 [Fedora Project](https://fedoraproject.org/) 获取原版 Fedora。本项目与 Fedora Project 或 Red Hat 无隶属或背书关系。
 
-## 0.4.0-0.2 开发版
+## 0.4.0-0.3 开发版
 
-面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装向导。当前 `0.4.0-0.2` 已在 Fedora 45 容器内通过完整 12 组 CTest 和 `rpmbuild -ba` `%check`（12/12）；包含启动环境、账户 chroot、预览事务、默认图形目标和启动错误反馈修复。完整 ISO 安装、九个分区/加密场景的磁盘独立启动和 DDM 登录已在 ISO-Build #51（run `50259778818`）全部通过；内核升级仍待单独验证。请勿把本开发版用于存有重要数据的设备。
+面向 Fedora 45 Live 的 Qt 6 / DTK 6 安装器，恢复了原版 DDE 安装器界面，并继续由 Fedora 45 Anaconda 负责实际存储规划、系统配置和安装执行。当前 `0.4.0-0.3` 已在 Fedora 45 容器内通过完整 CTest（`simulation`、`controller`、`client`、`legacy-ui`、`anaconda45`、`boot-reference`、`storage-reference`、`queue-reference`）和 `rpmbuild -ba` `%check`。原版界面代码取自 `f7394a1`，包含语言选择、全盘/多盘/自定义/高级分区页面、分区编辑与新建对话框、容量滑块、加密口令、账户、区域格式、安装确认、安装进度动画、失败日志和完成页；`src/desktop/bridge.cpp` 只负责把这些页面操作转换为现有 Anaconda 会话请求。ISO-Build #51（run `50259778818`）已验证 `0.4.0-0.2` 后端在九个分区/加密场景中的真实安装、独立磁盘启动和 DDM 登录；恢复原版 UI 后的新 ISO 验证见对应 ISO-Build 运行记录。内核升级仍待单独验证。请勿把本开发版用于存有重要数据的设备。
 
 1. Live 桌面用户启动 `fedora-dde-installer-launch`。界面保留在当前桌面会话中。受控入口经 polkit 启动一次带 `fedora` profile 的 Anaconda Live 会话。
-2. 按需解锁已有 LUKS 或连接 iSCSI。仅有一个可用盘且 Anaconda 已选中时，首次扫描沿用该选择。重新扫描需手动选盘。核对安装盘和引导盘，默认仅使用空闲区。整盘会清除所有选中盘，另有回收空间、保留独立家目录重装、指定现有设备及高级卷编辑。
-3. 设置普通用户、管理员权限、root 状态、语言、键盘、主机名、时区和网络校时。网络连接可在 Live 桌面配置。
-4. 核对官方模型中的设备操作、保留对象、最终挂载、引导与账户设置。保留文件系统仍可能改写其内容。确认后由 Boss 运行安装队列。安装期间中断可能留下部分写入，无法保证回滚。
-5. 同一会话仍在时可重新打开窗口接回安装进度。状态不明时先查看 `/tmp/anaconda.log`、`/tmp/storage.log` 和 `/tmp/program.log`。安装结束后可以返回 Live 桌面，也可以明确选择重启。
+2. 在恢复的原版分区页面中选择全盘安装、自定义或高级分区，按需设置加密口令；分区方案由 Anaconda 验证。原有磁盘、ESP 和空闲区信息来自 Anaconda 设备树，桌面进程不直接写盘。
+3. 设置账户、语言、键盘布局、主机名、时区和区域设置。安装器仍提供简体中文和英文界面，官方组件消息按运行时语言显示。
+4. 在“准备安装”页核对 Anaconda 返回的设备操作、保留对象、最终挂载、引导与账户设置；确认后由 Anaconda Boss 运行一次安装队列。保留文件系统仍可能改写其内容，安装期间中断可能留下部分写入。
+5. 安装结束后在完成页明确选择重新启动或返回 Live 桌面。状态不明时先查看 `/tmp/anaconda.log`、`/tmp/storage.log` 和 `/tmp/program.log`。
 
 在编辑或核对阶段关闭主窗口，会提示是否放弃设置。Esc 只取消当前弹窗或下拉列表。安装时如需回答 Anaconda 的问题，请在进度页明确选择“是”或“否”。重新扫描、成功解锁或接入 iSCSI 会刷新磁盘列表，请重新核对目标和布局。
 
@@ -30,4 +30,4 @@ Fedora Remix DDE 是社区维护的 Fedora Remix，包含修改过的 Fedora 软
 
 [构建与模拟测试](docs/BUILDING.md) · [与 Fedora 的接口和验收范围](docs/FEDORA_ALIGNMENT.md) · [来源和许可](UPSTREAM.md)
 
-[安装器审查与实施记录](docs/安装器修复改进计划.md) · [0.4.0-0.2 模拟与构建验收记录](docs/安装器模拟验收记录.json)
+[安装器审查与实施记录](docs/安装器修复改进计划.md) · [0.4.0-0.2 模拟与构建验收记录（历史）](docs/安装器模拟验收记录.json)

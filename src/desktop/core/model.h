@@ -31,7 +31,7 @@ struct Device {
     QStringList disks;
     bool disk = false, protectedDevice = true, encrypted = false, stage1 = false, swap = false;
     qint64 bytes = 0, free = -1;
-    QString options, start, end;
+    QString options, start, end, pttype;
     bool availableOn(const QStringList &selected) const;
 };
 
@@ -90,6 +90,7 @@ public:
     bool setMethod(Method method);
     void setScheme(const QString &value);
     void setEncryption(bool value);
+    void clearChanges();
     int replace(int index, StorageChange change);
     void remove(int index);
     void clearSecrets();

@@ -115,6 +115,32 @@ void WizardController::advance()
     }
 }
 
+bool WizardController::requestPreview()
+{
+    if (busy() || phase != State::Ready)
+        return false;
+    if (const auto error = layout.error(); !error.isEmpty()) {
+        report(error);
+        return false;
+    }
+    if (const auto error = account.error(layout.catalog().settings); !error.isEmpty()) {
+        report(error);
+        return false;
+    }
+    send(Pending::Preview, {scan, Preview{layout, account}});
+    return true;
+}
+
+bool WizardController::commitPreview()
+{
+    if (phase != State::Reviewing || !canApprove())
+        return false;
+    const auto approval = std::exchange(token, {});
+    consent = false;
+    send(Pending::Commit, {scan, Commit{approval}});
+    return true;
+}
+
 void WizardController::back()
 {
     if (!canGoBack())

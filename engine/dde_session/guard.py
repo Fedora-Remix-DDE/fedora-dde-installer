@@ -96,4 +96,4 @@ def node_data(d, f):
                 swap=d.attrs.get("swap") == "True", start=d.attrs.get("start"), end=d.attrs.get("end"),
                 model=d.attrs.get("model", d.description), serial=d.attrs.get("serial", ""),
                 wwn=d.attrs.get("wwn", ""), fs=f.type, uuid=f.attrs.get("uuid", ""),
-                label=f.attrs.get("label", ""))
+                label=f.attrs.get("label", ""), pttype=d.attrs.get("pttype", ""))

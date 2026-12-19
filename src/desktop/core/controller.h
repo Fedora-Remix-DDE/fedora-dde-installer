@@ -24,7 +24,9 @@ public:
     const Progress &progress() const { return activity; }
     const InstallationPlan *plan() const { return preview ? &*preview : nullptr; }
     StorageDraft &storage() { return layout; }
+    const StorageDraft &storage() const { return layout; }
     ProfileDraft &profile() { return account; }
+    const ProfileDraft &profile() const { return account; }
 
     void receive(Snapshot snapshot);
     void lost(const QString &reason = {});
@@ -33,6 +35,8 @@ public:
     void advance();
     void back();
     void approve(bool value);
+    bool requestPreview();
+    bool commitPreview();
     void rescan();
     void unlock(const Unlock &request);
     void attach(const Attach &request);

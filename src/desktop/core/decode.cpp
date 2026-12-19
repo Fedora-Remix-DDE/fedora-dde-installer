@@ -111,6 +111,7 @@ QList<Device> devices(const QJsonValue &value)
             d.free = bytes(node["free"]);
         d.start = optionalString(node["start"]);
         d.end = optionalString(node["end"]);
+        d.pttype = optionalString(node["pttype"]);
         d.label = optionalString(node["label"]);
         d.model = optionalString(node["model"]);
         d.serial = optionalString(node["serial"]);

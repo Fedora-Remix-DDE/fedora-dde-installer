@@ -1,6 +1,6 @@
 Name:           fedora-dde-installer
 Version:        0.4.0
-Release:        0.2%{?dist}
+Release:        0.3%{?dist}
 Summary:        Fedora Remix DDE graphical Live installer
 License:        GPL-3.0-or-later AND GPL-2.0-or-later
 URL:            https://github.com/Fedora-Remix-DDE/fedora-dde-installer
@@ -15,7 +15,12 @@ BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6Gui)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6Network)
+BuildRequires:  cmake(Qt6Xml)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6Concurrent)
 BuildRequires:  cmake(Qt6Test)
+BuildRequires:  cmake(Qt6LinguistTools)
+BuildRequires:  libicu-devel
 BuildRequires:  patch
 BuildRequires:  anaconda-core = 45.30-1%{?dist}
 BuildRequires:  python3-gobject-base
@@ -121,11 +126,20 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_bindir}/%{name}
 %{_bindir}/%{name}-launch
 %{_libexecdir}/%{name}/
+%{_datadir}/%{name}/
+%{_datadir}/dsg/configs/org.fedoradde.installer/
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/256x256/apps/%{name}.png
 %{_datadir}/polkit-1/actions/org.fedoradde.installer.policy
 
 %changelog
+* Sat Dec 19 2026 Fedora Remix DDE contributors - 0.4.0-0.3
+- Restore the original DDE installer UI (language, full-disk/custom/advanced
+  partition pages, account, region format, prepare, progress and completion)
+  and drive it through the existing Anaconda session bridge.
+- Keep Anaconda storage planning and execution for the restored partition UI,
+  including preview confirmation, encryption and failure recovery.
+
 * Fri Dec 18 2026 Fedora Remix DDE contributors - 0.4.0-0.2
 - Preserve PKEXEC_UID, XDG_RUNTIME_DIR and the Live user's session bus so
   Anaconda reaches the installer session instead of failing in dbus-launch.

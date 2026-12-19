@@ -11,9 +11,12 @@ notices and upstream history are retained; `debian/copyright` records the
 upstream attribution. The C++ source notices specify GPL version 3 or later;
 the GPL version 3 license text is in `COPYING`.
 
-The 0.4 frontend uses a new Qt 6 and DTK 6 wizard. The legacy desktop,
-partition managers and Fedora stage scripts are available at f7394a1.
-The original translation catalogs and artwork remain as reference material.
+The 0.4 frontend restores the original DDE installer UI from f7394a1
+(language, partition, account, region-format, prepare, progress and
+completion pages, DDE/DTK widgets, icons, slides and translation catalogs)
+and drives it through src/desktop/bridge.cpp with Fedora 45 Anaconda.
+The legacy 0.3 partition JSON, standalone parted helper, hook scripts and
+target configuration executor are not used for installation.
 
 Fedora 45 anaconda-core 45.30-1.fc45 provides the Live installer runtime.
 The package build applies the private patches in engine/f45 to files from

@@ -30,7 +30,7 @@
  class X86EFI(EFI):
 --- a/modules/storage/devicetree/viewer.py
 +++ b/modules/storage/devicetree/viewer.py
-@@ -159,6 +159,15 @@
+@@ -159,6 +159,16 @@
          data.description = getattr(device, "description", "")
  
          data.attrs["serial"] = self._get_attribute(device, "serial")
@@ -40,6 +40,7 @@
 +        data.attrs["stage1"] = str(device is getattr(self.storage.bootloader, "stage1_device", None))
 +        data.attrs["swap"] = str(device.format.type == "swap" and device in self.storage.fsset.swap_devices)
 +        data.attrs["options"] = self._get_attribute(device.format, "options")
++        data.attrs["pttype"] = getattr(device.format, "label_type", "") or ""
 +        if isinstance(device, PartitionDevice) and device.parted_partition:
 +            data.attrs["start"] = str(device.parted_partition.geometry.start)
 +            data.attrs["end"] = str(device.parted_partition.geometry.end)
